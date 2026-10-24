@@ -276,3 +276,9 @@ Main collaborator	Mansoureh Ghorbani
 Main collaborator	Bahareh Kordi
 Main collaborator	Elham Bideh
 Main collaborator	Rostam Ghasemkhani
+
+---
+
+## Implementation status (TRL 4 scaffold)
+
+Branch `trl4-scaffold` adds `src/gasbalance/` (synthetic problem generator and scenarios, balance LP, genetic algorithm, seasonal forecaster), `tests/` (6 tests), CI and [`docs/TRL.md`](docs/TRL.md) with the evidence and the limits. Run: `pip install -e ".[dev]" && pytest`.
