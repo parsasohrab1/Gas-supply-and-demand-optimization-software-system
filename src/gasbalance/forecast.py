@@ -1,28 +1,52 @@
-"""Seasonal demand forecaster: ridge regression on Fourier terms and heating-degree days (a baseline; the SRS LSTM is not implemented)."""
+"""Seasonal demand forecaster on synthetic days.
+
+Ridge regression on Fourier terms and heating-degree days. This is a baseline.
+The requirements document names a neural forecaster; that model is not implemented.
+"""
+
 import numpy as np
 
 
-def _X(day_of_year, hdd):
-    d = np.asarray(day_of_year, float); w = 2 * np.pi * d / 365.25
-    return np.column_stack([np.ones_like(d), np.sin(w), np.cos(w), np.sin(2 * w), np.cos(2 * w), np.asarray(hdd, float)])
+def design(day_of_year, heating_degree_days):
+    day = np.asarray(day_of_year, dtype=float)
+    angle = 2 * np.pi * day / 365.25
+    return np.column_stack(
+        [
+            np.ones_like(day),
+            np.sin(angle),
+            np.cos(angle),
+            np.sin(2 * angle),
+            np.cos(2 * angle),
+            np.asarray(heating_degree_days, dtype=float),
+        ]
+    )
 
 
-def fit(day_of_year, hdd, demand, alpha=1e-3):
-    X = _X(day_of_year, hdd); I = np.eye(X.shape[1]); I[0, 0] = 0
-    return np.linalg.solve(X.T @ X + alpha * I, X.T @ np.asarray(demand, float))
+def fit(day_of_year, heating_degree_days, demand, alpha=1e-3):
+    matrix = design(day_of_year, heating_degree_days)
+    penalty = np.eye(matrix.shape[1])
+    penalty[0, 0] = 0.0
+    target = np.asarray(demand, dtype=float)
+    return np.linalg.solve(matrix.T @ matrix + alpha * penalty, matrix.T @ target)
 
 
-def predict(w, day_of_year, hdd):
-    return _X(day_of_year, hdd) @ w
+def predict(weights, day_of_year, heating_degree_days):
+    return design(day_of_year, heating_degree_days) @ weights
 
 
 def synthetic_daily(years=3, seed=0):
-    rng = np.random.default_rng(seed); n = int(365.25 * years); d = np.arange(n) % 365
-    temp = 15 - 14 * np.cos(2 * np.pi * d / 365.25) + rng.normal(0, 2.5, n)
-    hdd = np.clip(18 - temp, 0, None)
-    demand = 300 + 14 * hdd + 10 * np.sin(2 * np.pi * d / 7) + rng.normal(0, 6, n)
-    return d, hdd, demand
+    generator = np.random.default_rng(seed)
+    n_days = int(365.25 * years)
+    day = np.arange(n_days) % 365
+    temperature = 15 - 14 * np.cos(2 * np.pi * day / 365.25)
+    temperature = temperature + generator.normal(0, 2.5, n_days)
+    heating = np.clip(18 - temperature, 0, None)
+    weekly = 10 * np.sin(2 * np.pi * day / 7)
+    demand = 300 + 14 * heating + weekly + generator.normal(0, 6, n_days)
+    return day, heating, demand
 
 
-def mape(y, yhat):
-    y = np.asarray(y, float); return float(np.mean(np.abs((y - np.asarray(yhat)) / y)))
+def mape(observed, predicted):
+    observed = np.asarray(observed, dtype=float)
+    predicted = np.asarray(predicted, dtype=float)
+    return float(np.mean(np.abs((observed - predicted) / observed)))

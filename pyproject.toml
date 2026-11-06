@@ -1,16 +1,30 @@
 [project]
 name = "gasbalance"
 version = "0.1.0"
-description = "National gas supply-demand balance - TRL 4 components"
+description = "Gas balance components and a public EIA demand interval"
 requires-python = ">=3.10"
-dependencies = ["numpy", "scipy"]
+dependencies = ["numpy==2.1.1", "scipy==1.14.1", "xlrd==2.0.1"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest==8.3.3", "ruff==0.16.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = [".", "src"]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests", "scripts", "research"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["gasbalance", "research"]

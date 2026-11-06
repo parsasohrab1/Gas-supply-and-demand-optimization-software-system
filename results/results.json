@@ -1,0 +1,191 @@
+{
+  "dataset": {
+    "download_url": "https://www.eia.gov/dnav/ng/xls/NG_CONS_SUM_DCU_NUS_M.xls",
+    "eia_release_date": "2026-10-30",
+    "license": "US-government-public-domain",
+    "month_end": "2026-08",
+    "month_start": "2001-01",
+    "n_months": 308,
+    "name": "U.S. Natural Gas Consumption by End Use",
+    "series": [
+      {
+        "eia_key": "N3010US2",
+        "series_id": "residential"
+      },
+      {
+        "eia_key": "N3020US2",
+        "series_id": "commercial"
+      },
+      {
+        "eia_key": "N3035US2",
+        "series_id": "industrial"
+      },
+      {
+        "eia_key": "N3045US2",
+        "series_id": "electric_power"
+      }
+    ],
+    "source_page": "https://www.eia.gov/dnav/ng/ng_cons_sum_dcu_nus_m.htm",
+    "unit": "MMcf",
+    "window_rule": "Keep a month only when residential, commercial, industrial, and electric-power deliveries are all present. The pinned release first has all four in 2001-01 and ends in 2026-08.",
+    "workbook_sha256": "f63c9385c6e0b69785e9079b2dbdf3a197c12bab99dd62e6a18fb15b5b43291a"
+  },
+  "metrics": {
+    "month_of_year_pooled": {
+      "coverage": 0.6895161290322581,
+      "coverage_max": 0.9032258064516129,
+      "coverage_median": 0.7580645161290323,
+      "coverage_min": 0.3387096774193548,
+      "n_covered": 171,
+      "n_points": 248
+    },
+    "primary_pooled": {
+      "coverage": 0.9516129032258065,
+      "coverage_max": 0.967741935483871,
+      "coverage_median": 0.9516129032258065,
+      "coverage_min": 0.9354838709677419,
+      "n_covered": 236,
+      "n_points": 248
+    },
+    "series": [
+      {
+        "eia_key": "N3010US2",
+        "month_of_year_reference": {
+          "coverage": 0.8709677419354839,
+          "interval_width_mmcf": 177831,
+          "mae_mmcf": 36702.07278225807,
+          "n_covered": 54,
+          "width_over_mean": 0.4713347358279989
+        },
+        "primary": {
+          "absolute_residual_quantile_mmcf": 138690,
+          "coverage": 0.9354838709677419,
+          "interval_width_mmcf": 277380,
+          "mae_mmcf": 41029.5,
+          "mean_test_mmcf": 377292.37096774194,
+          "n_covered": 58,
+          "n_negative_lower": 22,
+          "n_test": 62,
+          "width_over_mean": 0.7351858170058669
+        },
+        "series_id": "residential",
+        "train_residual_quantile": {
+          "coverage": 0.9354838709677419,
+          "interval_width_mmcf": 261496,
+          "n_covered": 58
+        }
+      },
+      {
+        "eia_key": "N3020US2",
+        "month_of_year_reference": {
+          "coverage": 0.9032258064516129,
+          "interval_width_mmcf": 132058.5,
+          "mae_mmcf": 28415.56055107528,
+          "n_covered": 56,
+          "width_over_mean": 0.47049976327405063
+        },
+        "primary": {
+          "absolute_residual_quantile_mmcf": 73221,
+          "coverage": 0.9516129032258065,
+          "interval_width_mmcf": 146442,
+          "mae_mmcf": 21648.75806451613,
+          "mean_test_mmcf": 280677.0806451613,
+          "n_covered": 59,
+          "n_negative_lower": 0,
+          "n_test": 62,
+          "width_over_mean": 0.521745486533457
+        },
+        "series_id": "commercial",
+        "train_residual_quantile": {
+          "coverage": 0.9354838709677419,
+          "interval_width_mmcf": 134332,
+          "n_covered": 58
+        }
+      },
+      {
+        "eia_key": "N3035US2",
+        "month_of_year_reference": {
+          "coverage": 0.6451612903225806,
+          "interval_width_mmcf": 264687.8666666667,
+          "mae_mmcf": 126720.89630376345,
+          "n_covered": 40,
+          "width_over_mean": 0.3711640176756965
+        },
+        "primary": {
+          "absolute_residual_quantile_mmcf": 44251,
+          "coverage": 0.967741935483871,
+          "interval_width_mmcf": 88502,
+          "mae_mmcf": 13317.483870967742,
+          "mean_test_mmcf": 713129.1129032258,
+          "n_covered": 60,
+          "n_negative_lower": 0,
+          "n_test": 62,
+          "width_over_mean": 0.12410375400283236
+        },
+        "series_id": "industrial",
+        "train_residual_quantile": {
+          "coverage": 1.0,
+          "interval_width_mmcf": 122636,
+          "n_covered": 62
+        }
+      },
+      {
+        "eia_key": "N3045US2",
+        "month_of_year_reference": {
+          "coverage": 0.3387096774193548,
+          "interval_width_mmcf": 868866.6666666667,
+          "mae_mmcf": 487462.5682123656,
+          "n_covered": 21,
+          "width_over_mean": 0.8051414722673326
+        },
+        "primary": {
+          "absolute_residual_quantile_mmcf": 141688,
+          "coverage": 0.9516129032258065,
+          "interval_width_mmcf": 283376,
+          "mae_mmcf": 56310.37096774193,
+          "mean_test_mmcf": 1079147.822580645,
+          "n_covered": 59,
+          "n_negative_lower": 0,
+          "n_test": 62,
+          "width_over_mean": 0.26259238453759026
+        },
+        "series_id": "electric_power",
+        "train_residual_quantile": {
+          "coverage": 0.9193548387096774,
+          "interval_width_mmcf": 270012,
+          "n_covered": 57
+        }
+      }
+    ],
+    "train_residual_pooled": {
+      "coverage": 0.9475806451612904,
+      "coverage_max": 1.0,
+      "coverage_median": 0.9354838709677419,
+      "coverage_min": 0.9193548387096774,
+      "n_covered": 235,
+      "n_points": 248
+    }
+  },
+  "protocol": {
+    "alpha": 0.1,
+    "calibration_end_rule": "n_months * 4 // 5",
+    "citation": "Lei et al., JASA 2018; Vovk, Gammerman and Shafer, 2005",
+    "horizon_months": 12,
+    "name": "inductive_split_conformal_absolute_residual",
+    "nominal_coverage": 0.9,
+    "point_model": "same_calendar_month_previous_year",
+    "reference_point_model": "month_of_year_mean_from_train_only",
+    "split": "chronological",
+    "train_end_rule": "n_months * 3 // 5"
+  },
+  "split": {
+    "calibration_first_month": "2016-05",
+    "calibration_last_month": "2021-06",
+    "n_calibration_months": 62,
+    "n_test_months": 62,
+    "n_train_months": 184,
+    "test_first_month": "2021-07",
+    "test_last_month": "2026-08",
+    "train_last_month": "2016-04"
+  }
+}

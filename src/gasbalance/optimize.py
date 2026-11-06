@@ -1,75 +1,158 @@
-"""Balance optimisation: exact LP (scipy HiGHS) and a genetic algorithm on the same objective."""
+"""Balance optimisation on a synthetic monthly mass balance.
+
+An exact linear programme (HiGHS) and a genetic algorithm share one objective.
+"""
+
 import numpy as np
 from scipy.optimize import linprog
 
-from .problem import SECTORS
+from gasbalance.problem import SECTORS
 
 
-def solve_lp(p):
-    """Variables per month t: prod, inject, withdraw, import, export, served[4 sectors], liquid (power plants), stock.
-    Objective: w_imbalance * unserved(non-power) + w_liquid * liquid + w_import * import - w_export * export.
-    Power-plant demand not met by gas is met by liquid fuel (gas-equivalent / liquid_factor units)."""
-    T = p.months; nv = 12
-    ix = lambda t, k: t * nv + k           # k: 0 prod,1 inj,2 wd,3 imp,4 exp,5..8 served,9 liquid,10 stock,11 unmet_nonpower
-    c = np.zeros(T * nv); lb = np.zeros(T * nv); ub = np.full(T * nv, np.inf)
-    A_eq, b_eq = [], []
-    for t in range(T):
-        c[ix(t, 3)] = p.w_import; c[ix(t, 4)] = -p.w_export; c[ix(t, 9)] = p.w_liquid / p.liquid_factor; c[ix(t, 11)] = p.w_imbalance
-        ub[ix(t, 0)] = p.prod_cap[t] * (1 - p.turnaround[t]); ub[ix(t, 1)] = p.inject_cap; ub[ix(t, 2)] = p.withdraw_cap
-        ub[ix(t, 3)] = p.import_cap; ub[ix(t, 4)] = p.export_cap[t]; ub[ix(t, 10)] = p.storage_cap
-        for j, s in enumerate(SECTORS):
-            ub[ix(t, 5 + j)] = p.demand[s][t]
-        row = np.zeros(T * nv)                                              # balance: prod + wd + imp = inj + exp + sum served
-        row[ix(t, 0)] = 1; row[ix(t, 2)] = 1; row[ix(t, 3)] = 1; row[ix(t, 1)] = -1; row[ix(t, 4)] = -1
-        for j in range(4): row[ix(t, 5 + j)] = -1
-        A_eq.append(row); b_eq.append(0.0)
-        row = np.zeros(T * nv)                                              # power: served + liquid*factor = demand
-        row[ix(t, 7)] = 1; row[ix(t, 9)] = p.liquid_factor; A_eq.append(row); b_eq.append(p.demand["power"][t])
-        row = np.zeros(T * nv)                                              # unmet non-power = demand - served
-        for j in (0, 1, 3): row[ix(t, 5 + j)] = 1
-        row[ix(t, 11)] = 1; A_eq.append(row); b_eq.append(p.demand["household"][t] + p.demand["industry"][t] + p.demand["petrochem"][t])
-        row = np.zeros(T * nv)                                              # stock dynamics
-        row[ix(t, 10)] = 1; row[ix(t, 1)] = -1; row[ix(t, 2)] = 1
-        if t > 0: row[ix(t - 1, 10)] = -1
-        A_eq.append(row); b_eq.append(p.storage_init if t == 0 else 0.0)
-    r = linprog(c, A_eq=np.array(A_eq), b_eq=np.array(b_eq), bounds=list(zip(lb, ub)), method="highs")
-    if not r.success:
-        raise RuntimeError(r.message)
-    x = r.x.reshape(T, nv)
-    return dict(objective=float(r.fun), production=x[:, 0], inject=x[:, 1], withdraw=x[:, 2], imports=x[:, 3], exports=x[:, 4],
-                liquid=x[:, 9], unmet=x[:, 11], stock=x[:, 10])
+def solve_lp(problem):
+    """Minimise weighted unmet demand, liquid fuel, and net import cost.
+
+    Variables per month: production, injection, withdrawal, import, export,
+    served demand for four sectors, liquid fuel, stock, and unmet non-power demand.
+    """
+    months = problem.months
+    width = 12
+
+    def index(month, kind):
+        return month * width + kind
+
+    cost = np.zeros(months * width)
+    lower = np.zeros(months * width)
+    upper = np.full(months * width, np.inf)
+    equalities = []
+    rhs = []
+    for month in range(months):
+        cost[index(month, 3)] = problem.w_import
+        cost[index(month, 4)] = -problem.w_export
+        cost[index(month, 9)] = problem.w_liquid / problem.liquid_factor
+        cost[index(month, 11)] = problem.w_imbalance
+        available = problem.prod_cap[month] * (1 - problem.turnaround[month])
+        upper[index(month, 0)] = available
+        upper[index(month, 1)] = problem.inject_cap
+        upper[index(month, 2)] = problem.withdraw_cap
+        upper[index(month, 3)] = problem.import_cap
+        upper[index(month, 4)] = problem.export_cap[month]
+        upper[index(month, 10)] = problem.storage_cap
+        for sector_index, sector in enumerate(SECTORS):
+            upper[index(month, 5 + sector_index)] = problem.demand[sector][month]
+
+        balance = np.zeros(months * width)
+        balance[index(month, 0)] = 1
+        balance[index(month, 2)] = 1
+        balance[index(month, 3)] = 1
+        balance[index(month, 1)] = -1
+        balance[index(month, 4)] = -1
+        for sector_index in range(4):
+            balance[index(month, 5 + sector_index)] = -1
+        equalities.append(balance)
+        rhs.append(0.0)
+
+        power = np.zeros(months * width)
+        power[index(month, 7)] = 1
+        power[index(month, 9)] = problem.liquid_factor
+        equalities.append(power)
+        rhs.append(problem.demand["power"][month])
+
+        unmet = np.zeros(months * width)
+        for sector_index in (0, 1, 3):
+            unmet[index(month, 5 + sector_index)] = 1
+        unmet[index(month, 11)] = 1
+        equalities.append(unmet)
+        household = problem.demand["household"][month]
+        industry = problem.demand["industry"][month]
+        petrochem = problem.demand["petrochem"][month]
+        rhs.append(household + industry + petrochem)
+
+        stock = np.zeros(months * width)
+        stock[index(month, 10)] = 1
+        stock[index(month, 1)] = -1
+        stock[index(month, 2)] = 1
+        if month > 0:
+            stock[index(month - 1, 10)] = -1
+        equalities.append(stock)
+        rhs.append(problem.storage_init if month == 0 else 0.0)
+
+    result = linprog(
+        cost,
+        A_eq=np.array(equalities),
+        b_eq=np.array(rhs),
+        bounds=list(zip(lower, upper, strict=False)),
+        method="highs",
+    )
+    if not result.success:
+        raise RuntimeError(result.message)
+    solution = result.x.reshape(months, width)
+    return {
+        "objective": float(result.fun),
+        "production": solution[:, 0],
+        "inject": solution[:, 1],
+        "withdraw": solution[:, 2],
+        "imports": solution[:, 3],
+        "exports": solution[:, 4],
+        "liquid": solution[:, 9],
+        "unmet": solution[:, 11],
+        "stock": solution[:, 10],
+    }
 
 
-def evaluate_plan(p, inject, export):
-    """Objective of a plan given injection and export schedules (genes); production is the cheapest feasible dispatch:
-    produce what is needed, then withdraw from storage, then import, then use liquid fuel for power / leave other demand unmet."""
-    T = p.months; stock = p.storage_init; obj = 0.0
-    for t in range(T):
-        inj = min(inject[t], p.inject_cap, p.storage_cap - stock)
-        exp_ = min(export[t], p.export_cap[t])
-        need = p.total_demand()[t] + inj + exp_
-        prod = min(need, p.prod_cap[t] * (1 - p.turnaround[t])); gap = need - prod
-        wd = min(gap, p.withdraw_cap, stock); gap -= wd
-        imp = min(gap, p.import_cap); gap -= imp
-        stock = stock + inj - wd
-        liquid = min(gap, p.demand["power"][t])               # shortfall is first covered by liquid fuel in power plants
-        other_short = gap - liquid                            # the rest is unserved demand of other consumers
-        obj += p.w_import * imp - p.w_export * exp_ + p.w_liquid / p.liquid_factor * liquid + p.w_imbalance * other_short
-    return obj
+def evaluate_plan(problem, inject, export):
+    """Score injection and export schedules with a greedy dispatch."""
+    stock = problem.storage_init
+    objective = 0.0
+    for month in range(problem.months):
+        injection = min(inject[month], problem.inject_cap, problem.storage_cap - stock)
+        exported = min(export[month], problem.export_cap[month])
+        need = problem.total_demand()[month] + injection + exported
+        capacity = problem.prod_cap[month] * (1 - problem.turnaround[month])
+        produced = min(need, capacity)
+        gap = need - produced
+        withdrawn = min(gap, problem.withdraw_cap, stock)
+        gap -= withdrawn
+        imported = min(gap, problem.import_cap)
+        gap -= imported
+        stock = stock + injection - withdrawn
+        liquid = min(gap, problem.demand["power"][month])
+        other_short = gap - liquid
+        objective += problem.w_import * imported
+        objective -= problem.w_export * exported
+        objective += problem.w_liquid / problem.liquid_factor * liquid
+        objective += problem.w_imbalance * other_short
+    return objective
 
 
-def solve_ga(p, pop=60, gens=150, seed=0):
-    rng = np.random.default_rng(seed); T = p.months
-    hi = np.r_[np.full(T, p.inject_cap), p.export_cap]
-    P = rng.uniform(0, 1, (pop, 2 * T)) * hi
-    fit = lambda g: evaluate_plan(p, g[:T], g[T:])
-    f = np.array([fit(g) for g in P])
+def solve_ga(problem, pop=60, gens=150, seed=0):
+    generator = np.random.default_rng(seed)
+    months = problem.months
+    ceiling = np.concatenate([np.full(months, problem.inject_cap), problem.export_cap])
+
+    def score(genes):
+        return evaluate_plan(problem, genes[:months], genes[months:])
+
+    population = generator.uniform(0, 1, (pop, 2 * months)) * ceiling
+    fitness = np.array([score(genes) for genes in population])
     for _ in range(gens):
-        a, b = rng.integers(0, pop, (2, pop)); par1 = P[np.where(f[a] < f[b], a, b)]
-        a, b = rng.integers(0, pop, (2, pop)); par2 = P[np.where(f[a] < f[b], a, b)]
-        mask = rng.random((pop, 2 * T)) < 0.5
-        child = np.where(mask, par1, par2) + rng.normal(0, 0.05, (pop, 2 * T)) * hi
-        child = np.clip(child, 0, hi); fc = np.array([fit(g) for g in child])
-        idx = np.argsort(np.r_[f, fc])[:pop]; allP = np.vstack([P, child]); allf = np.r_[f, fc]; P, f = allP[idx], allf[idx]
-    best = P[np.argmin(f)]
-    return dict(objective=float(f.min()), inject=best[:T], export=best[T:])
+        left, right = generator.integers(0, pop, (2, pop))
+        first_parent = population[np.where(fitness[left] < fitness[right], left, right)]
+        left, right = generator.integers(0, pop, (2, pop))
+        second_parent = population[np.where(fitness[left] < fitness[right], left, right)]
+        mask = generator.random((pop, 2 * months)) < 0.5
+        children = np.where(mask, first_parent, second_parent)
+        noise = generator.normal(0, 0.05, (pop, 2 * months)) * ceiling
+        children = np.clip(children + noise, 0, ceiling)
+        child_fitness = np.array([score(genes) for genes in children])
+        combined = np.vstack([population, children])
+        combined_fitness = np.concatenate([fitness, child_fitness])
+        keep = np.argsort(combined_fitness)[:pop]
+        population = combined[keep]
+        fitness = combined_fitness[keep]
+    best = population[int(np.argmin(fitness))]
+    return {
+        "objective": float(fitness.min()),
+        "inject": best[:months],
+        "export": best[months:],
+    }
