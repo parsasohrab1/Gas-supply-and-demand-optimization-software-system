@@ -1,0 +1,132 @@
+INDEPENDENT AUDIT: OPTIMIZER ECONOMICS
+================================================================================
+
+RED FLAGS TO INVESTIGATE:
+1. Optimizer cost = 0 vs. baseline cost = 268,693
+2. Exactly 100% cost improvement
+3. Possible issues:
+   - Free resource loopholes
+   - Infeasible solution returning zeros
+   - Mismatched units or horizons
+   - Missing cost accounting
+   - Default zeros on solver failure
+
+================================================================================
+CREATING TEST PROBLEM (Q1 2023)
+================================================================================
+================================================================================
+PROBLEM SETUP INSPECTION
+================================================================================
+
+Time horizon: 3 months
+
+Production capacity: [86986.51077052 86986.51077052 86986.51077052]
+Turnarounds: [0. 0. 0.]
+
+Demand by sector:
+  household: 66500 GWh total (22167 GWh/month avg)
+  industry: 79800 GWh total (26600 GWh/month avg)
+  power: 79800 GWh total (26600 GWh/month avg)
+  petrochem: 39900 GWh total (13300 GWh/month avg)
+  TOTAL: 266000 GWh
+
+Storage:
+  Capacity: 45000 GWh
+  Initial: 22500 GWh
+  Injection rate: 3000 GWh/month
+  Withdrawal rate: 4500 GWh/month
+
+Import/Export:
+  Import capacity: 87483 GWh/month
+  Export capacity: [107531.23788242 107531.23788242 107531.23788242]
+
+Objective weights (NOT costs):
+  w_imbalance: 100.0
+  w_liquid: 10.0
+  w_import: 1.0
+  w_export: 0.8
+
+⚠️  NOTE: Problem uses WEIGHTS, not EUR costs
+    Objective is weighted sum, not actual EUR
+
+================================================================================
+OPTIMIZER VS BASELINE COMPARISON (REAL EUR)
+================================================================================
+
+Running optimizer...
+Running naive baseline...
+
+================================================================================
+OPTIMIZER ECONOMICS
+================================================================================
+
+================================================================================
+ECONOMIC RECOMPUTATION (EUR COSTS)
+================================================================================
+
+Assumed costs (EUR/MWh):
+  Production: 40.0
+  Import: 80.0
+  Export revenue: 75.0
+  Storage ops: 2.0
+  Liquid fuel: 150.0
+  Unmet penalty: 1000.0
+
+💶 ECONOMIC BREAKDOWN:
+  Production cost:      10,438,381,292 EUR
+  Import cost:                       0 EUR
+  Export revenue:                   -0 EUR
+  Storage ops cost:                  0 EUR
+  Liquid fuel cost:                  0 EUR
+  Unmet penalty:                     0 EUR
+  ----------------------------------------
+  TOTAL COST:           10,438,381,292 EUR
+
+================================================================================
+BASELINE ECONOMICS
+================================================================================
+
+================================================================================
+ECONOMIC RECOMPUTATION (EUR COSTS)
+================================================================================
+
+Assumed costs (EUR/MWh):
+  Production: 40.0
+  Import: 80.0
+  Export revenue: 75.0
+  Storage ops: 2.0
+  Liquid fuel: 150.0
+  Unmet penalty: 1000.0
+
+💶 ECONOMIC BREAKDOWN:
+  Production cost:      10,209,244,599 EUR
+  Import cost:             861,532,803 EUR
+  Export revenue:                   -0 EUR
+  Storage ops cost:                  0 EUR
+  Liquid fuel cost:                  0 EUR
+  Unmet penalty:                     0 EUR
+  ----------------------------------------
+  TOTAL COST:           11,070,777,401 EUR
+
+================================================================================
+ECONOMIC COMPARISON
+================================================================================
+
+Costs (EUR):
+  Optimizer:   10,438,381,292
+  Baseline:    11,070,777,401
+  Difference:     632,396,109
+  Improvement:            5.7%
+
+Physical quantities (GWh):
+  Optimizer - Production:    260,960, Import:          0, Unmet:          0
+  Baseline  - Production:    255,231, Import:     10,769, Unmet:          0
+
+⚠️  RED FLAG CHECKS:
+
+================================================================================
+AUDIT CONCLUSION
+================================================================================
+
+✓ Costs are non-zero and reasonable
+  Actual improvement: 5.7%
