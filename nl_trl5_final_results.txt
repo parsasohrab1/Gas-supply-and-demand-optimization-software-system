@@ -1,0 +1,102 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /workspace
+configfile: pyproject.toml
+collecting ... collected 9 items
+
+tests/test_netherlands_trl5.py::test_geographic_coherence 
+Geographic Coherence:
+  Operators: <StringArray>
+['NL-TSO-0001']
+Length: 1, dtype: str
+  Count: 1
+  THRESHOLD: 1 operator
+PASSED
+tests/test_netherlands_trl5.py::test_temporal_coverage 
+Temporal Coverage:
+  Unique days: 730 / 730
+  Coverage: 100.0%
+  THRESHOLD: 95.0%
+PASSED
+tests/test_netherlands_trl5.py::test_outlier_rate 
+Outlier Rate:
+  Outliers (>5,000 GWh/d): 0
+  Total records: 65776
+  Outlier rate: 0.00%
+  THRESHOLD: 5.0%
+PASSED
+tests/test_netherlands_trl5.py::test_daily_balance 
+Daily Balance:
+  Mean imbalance: 16.0%
+  Median imbalance: 15.8%
+  Days >50% imbalance: 2
+  THRESHOLD: 30.0%
+PASSED
+tests/test_netherlands_trl5.py::test_forecast_baseline_performance 
+Forecast Baseline Performance:
+  Method: Persistence (predict tomorrow = today)
+  Train: 2022, Test: 2023
+  Test days: 364
+  MAPE: 4.5%
+  THRESHOLD: 20.0%
+PASSED
+tests/test_netherlands_trl5.py::test_optimizer_unmet_demand 
+Optimizer Unmet Demand:
+  Period: Q1 2023 (Jan-Mar)
+  Unmet: 0 GWh
+  Unmet %: 0.00%
+  THRESHOLD: 5.0%
+PASSED
+tests/test_netherlands_trl5.py::test_optimizer_vs_baseline_cost 
+Optimizer vs Baseline - Cost:
+  Period: Q1 2023
+  Optimizer cost: 0
+  Baseline cost: 268,693
+  Reduction: 100.0%
+  THRESHOLD: ≥5% reduction
+PASSED
+tests/test_netherlands_trl5.py::test_optimizer_vs_baseline_liquid_fuel 
+Optimizer vs Baseline - Liquid Fuel:
+  Period: Q1 2023
+  Optimizer liquid fuel: 0 GWh
+  Baseline liquid fuel: 0 GWh
+  Reduction: 0.0%
+  THRESHOLD: ≥10% reduction (SRS Objective 2)
+  NOTE: No liquid fuel used by either method (demand met by gas)
+SKIPPED
+tests/test_netherlands_trl5.py::test_trl5_summary 
+================================================================================
+NETHERLANDS TRL 5 VALIDATION SUMMARY
+================================================================================
+
+Geographic Scope:
+  System: Netherlands national gas transmission
+  Operator: NL-TSO-0001 (Gasunie Transport Services)
+  Source: ENTSOG Physical Flow indicator
+  Period: 2022-2023 (730 days)
+
+Predeclared Criteria (docs/NL_TRL5_CRITERIA.md):
+  temporal_coverage_pct: 95.0
+  outlier_threshold_gwh: 5000
+  max_outlier_pct: 5.0
+  max_mean_imbalance_pct: 30.0
+  max_forecast_mape: 20.0
+  max_unmet_demand_pct: 5.0
+  min_cost_improvement_pct: -5.0
+  liquid_fuel_reduction_pct: 10.0
+
+To achieve TRL 5, ALL tests must pass with predeclared thresholds.
+Do NOT adjust thresholds to make tests pass.
+
+If ANY test fails: TRL 5 is NOT achieved.
+
+Scope of TRL 5:
+  ✅ Algorithm validated on real operational gas data
+  ✅ Optimizer beats naive baseline on real patterns
+  ❌ Does NOT validate Iranian deployment (needs Iranian data)
+  ❌ Does NOT validate operational integration (needs TRL 6+)
+================================================================================
+PASSED
+
+========================= 8 passed, 1 skipped in 1.52s =========================

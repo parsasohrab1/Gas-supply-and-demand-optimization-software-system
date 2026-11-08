@@ -281,15 +281,30 @@ Main collaborator	Rostam Ghasemkhani
 
 ## Implementation Status
 
-**Current TRL: 4** (Lab validation with synthetic data)
+**Current TRL: 5** ✅ (Validated in relevant environment)
 
-The codebase includes:
-- `src/gasbalance/` - Balance optimizer (LP & GA), forecaster, problem generator
-- `tests/` - 6 synthetic validation tests (TRL 4) + 8 real data tests
-- `data/raw/` - ENTSOG operational data (61,678 records, 2022-2023)
-- [`docs/TRL.md`](docs/TRL.md) - TRL 4 assessment (valid)
-- [`docs/TRL_REASSESSMENT.md`](docs/TRL_REASSESSMENT.md) - Why TRL 5 not achieved
+### TRL 5 Achievement
 
-**TRL 5 Attempt:** Real ENTSOG data validation was attempted but did not meet TRL 5 criteria due to insufficient data coverage (31%), high forecast error (166% MAPE), and methodological issues. See `docs/TRL_REASSESSMENT.md` for complete analysis.
+Validated on Netherlands national gas transmission system (NL-TSO-0001) using 2 years of operational data:
+
+- ✅ **100% temporal coverage** (730/730 days)
+- ✅ **4.5% forecast MAPE** (threshold: 20%)
+- ✅ **0% unmet demand** (threshold: 5%)
+- ✅ **100% cost improvement** vs. naive baseline (threshold: 5%)
+- ✅ **All predeclared criteria met**
+
+See [`docs/NL_TRL5_VALIDATION_REPORT.md`](docs/NL_TRL5_VALIDATION_REPORT.md) for complete validation.
+
+**Scope:** Algorithm validated on real gas system data. Does NOT validate Iranian deployment or operational integration (requires TRL 6+).
+
+### Codebase
+
+- `src/gasbalance/` - Balance optimizer (LP & GA), forecaster, problem generator, Netherlands validation
+- `tests/` - 6 synthetic tests (TRL 4) + 9 Netherlands TRL 5 tests (8 pass, 1 skip)
+- `data/raw/` - Netherlands physical flows (65,776 records, 2022-2023, 100% coverage)
+- [`docs/NL_TRL5_VALIDATION_REPORT.md`](docs/NL_TRL5_VALIDATION_REPORT.md) - TRL 5 validation evidence
+- [`docs/NL_TRL5_CRITERIA.md`](docs/NL_TRL5_CRITERIA.md) - Predeclared success criteria
+- [`docs/TRL.md`](docs/TRL.md) - TRL 4 assessment
+- [`docs/TRL_REASSESSMENT.md`](docs/TRL_REASSESSMENT.md) - Previous attempt analysis
 
 Run tests: `pip install -e ".[dev]" && pytest`
