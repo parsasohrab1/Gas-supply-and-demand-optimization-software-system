@@ -2,7 +2,7 @@
   "source": "ENTSOG Transparency Platform",
   "url": "https://transparency.entsog.eu/",
   "api_url": "https://transparency.entsog.eu/api/v1/operationalData",
-  "downloaded_at": "2026-11-08T20:17:04.704528",
+  "downloaded_at": "2026-11-08T20:34:05.082121",
   "date_range": {
     "from": "2022-01-01",
     "to": "2023-12-31"

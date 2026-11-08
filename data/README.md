@@ -20,8 +20,12 @@ ENTSOG Transparency Platform, https://transparency.entsog.eu/, accessed 2026-11-
 
 The dataset contains operational gas flow data from European transmission system operators (TSOs) across the ENTSOG network. This includes:
 
-- **Time Period:** 2022-01-01 to 2023-12-31 (2 years)
-- **Records:** 10,000 daily operational measurements
+- **Time Period Requested:** 2022-01-01 to 2023-12-31 (2 years)
+- **Raw Records:** 61,678 operational measurements
+- **API Method:** 24 monthly chunks (10,000 record limit per request)
+- **Date Coverage:** 2013-09-01 to 2023-11-29 (API returned broader historical range)
+- **2022-2023 Subset:** 43,489 records, 503 days before quality filtering
+- **Quality-Filtered:** 227 days with reliable coverage after filtering outliers and low-coverage days
 - **Geographic Coverage:** Multiple European countries (AT, AL, BE, DE, NL, etc.)
 - **Data Types:** Allocations, Physical Flows, Nominations
 
