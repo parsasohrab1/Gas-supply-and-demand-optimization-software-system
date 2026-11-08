@@ -206,9 +206,78 @@ def naive_dispatch_baseline(problem: Problem) -> Dict:
     }
 
 
+def calculate_cost_eur(result: Dict, problem: Problem) -> Dict:
+    """
+    Calculate actual EUR cost from solution using realistic 2022-2023 prices.
+    
+    Problem uses dimensionless objective weights, not EUR costs.
+    This function applies real costs for economic comparison.
+    
+    Costs based on 2022-2023 European gas market (post-Ukraine crisis):
+    """
+    # Realistic European gas costs (EUR/MWh)
+    PRODUCTION_COST = 40.0  # Domestic gas production
+    IMPORT_COST = 80.0      # TTF gas price 2022-2023 era
+    EXPORT_REVENUE = 75.0   # Export market price
+    STORAGE_COST = 2.0      # Storage facility operations
+    LIQUID_FUEL_COST = 150.0  # Diesel/oil backup
+    UNMET_PENALTY = 1000.0  # High penalty for supply failure
+    
+    # Extract quantities (GWh)
+    production = result.get('production', np.zeros(problem.months))
+    imports = result.get('import', np.zeros(problem.months))
+    exports = result.get('export', np.zeros(problem.months))
+    storage = result.get('storage', np.zeros(problem.months + 1))
+    unmet = result.get('unmet', np.zeros(problem.months))
+    
+    # Storage operations (absolute changes)
+    storage_ops = 0
+    if len(storage) > 1:
+        storage_ops = np.abs(np.diff(storage)).sum()
+    
+    # Liquid fuel (sum across sectors)
+    liquid_total = 0
+    if 'liquid_fuel' in result and isinstance(result['liquid_fuel'], dict):
+        liquid_total = sum(lf.sum() for lf in result['liquid_fuel'].values())
+    
+    # Convert GWh to MWh (1 GWh = 1000 MWh) and apply costs
+    cost_production = production.sum() * 1000 * PRODUCTION_COST
+    cost_import = imports.sum() * 1000 * IMPORT_COST
+    revenue_export = exports.sum() * 1000 * EXPORT_REVENUE
+    cost_storage = storage_ops * 1000 * STORAGE_COST
+    cost_liquid = liquid_total * 1000 * LIQUID_FUEL_COST
+    cost_unmet = unmet.sum() * 1000 * UNMET_PENALTY
+    
+    total_cost_eur = (
+        cost_production +
+        cost_import -
+        revenue_export +
+        cost_storage +
+        cost_liquid +
+        cost_unmet
+    )
+    
+    return {
+        'total_cost_eur': total_cost_eur,
+        'production_cost': cost_production,
+        'import_cost': cost_import,
+        'export_revenue': revenue_export,
+        'storage_cost': cost_storage,
+        'liquid_cost': cost_liquid,
+        'unmet_cost': cost_unmet,
+        'production_gwh': production.sum(),
+        'import_gwh': imports.sum(),
+        'export_gwh': exports.sum(),
+        'unmet_gwh': unmet.sum()
+    }
+
+
 def compare_optimizer_to_baseline(problem: Problem) -> Dict:
     """
-    Compare optimizer solution to naive baseline.
+    Compare optimizer solution to naive baseline using real EUR costs.
+    
+    IMPORTANT: Problem uses objective weights (dimensionless), not EUR costs.
+    This function applies realistic 2022-2023 gas prices for economic comparison.
     
     Returns metrics showing if optimizer provides value.
     """
@@ -221,7 +290,11 @@ def compare_optimizer_to_baseline(problem: Problem) -> Dict:
     # Calculate total demand
     total_demand = problem.total_demand().sum()
     
-    # Extract metrics (optimizer returns dict with arrays)
+    # Calculate EUR costs
+    opt_costs = calculate_cost_eur(optimizer_result, problem)
+    base_costs = calculate_cost_eur(baseline_result, problem)
+    
+    # Extract metrics
     opt_unmet = optimizer_result.get('unmet', np.zeros(problem.months)).sum()
     base_unmet = baseline_result['unmet'].sum()
     
@@ -233,29 +306,38 @@ def compare_optimizer_to_baseline(problem: Problem) -> Dict:
     # Metrics
     comparison = {
         'optimizer': {
-            'cost': optimizer_result.get('obj', 0.0),  # Optimizer returns 'obj' for objective value
+            'cost_eur': opt_costs['total_cost_eur'],  # Real EUR cost
+            'objective': optimizer_result.get('obj', 0.0),  # Dimensionless weighted objective
             'unmet_demand': opt_unmet,
             'unmet_pct': 100 * opt_unmet / total_demand if total_demand > 0 else 0,
             'liquid_fuel': opt_liquid,
+            'production_gwh': opt_costs['production_gwh'],
+            'import_gwh': opt_costs['import_gwh'],
             'method': 'LP optimizer'
         },
         'baseline': {
-            'cost': baseline_result['cost'],
+            'cost_eur': base_costs['total_cost_eur'],  # Real EUR cost
+            'objective': baseline_result['cost'],  # Dimensionless weighted objective
             'unmet_demand': base_unmet,
             'unmet_pct': 100 * base_unmet / total_demand if total_demand > 0 else 0,
             'liquid_fuel': base_liquid,
+            'production_gwh': base_costs['production_gwh'],
+            'import_gwh': base_costs['import_gwh'],
             'method': 'Naive dispatch'
         },
-        'improvement': {}
+        'improvement': {},
+        'costs_note': 'EUR costs calculated using 2022-2023 European gas prices (illustrative)'
     }
     
-    # Calculate improvements (handle zero baselines)
-    if baseline_result['cost'] > 0:
+    # Calculate improvements using EUR costs
+    if base_costs['total_cost_eur'] > 0:
         comparison['improvement']['cost_reduction_pct'] = 100 * (
-            baseline_result['cost'] - optimizer_result.get('obj', 0.0)
-        ) / baseline_result['cost']
+            base_costs['total_cost_eur'] - opt_costs['total_cost_eur']
+        ) / base_costs['total_cost_eur']
+        comparison['improvement']['cost_savings_eur'] = base_costs['total_cost_eur'] - opt_costs['total_cost_eur']
     else:
         comparison['improvement']['cost_reduction_pct'] = 0.0
+        comparison['improvement']['cost_savings_eur'] = 0.0
     
     if base_unmet > 0:
         comparison['improvement']['unmet_reduction_pct'] = 100 * (

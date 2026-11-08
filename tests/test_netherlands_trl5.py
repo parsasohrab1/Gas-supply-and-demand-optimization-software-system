@@ -187,7 +187,11 @@ def test_optimizer_vs_baseline_cost(daily_aggregated):
     """
     PREDECLARED: Optimizer cost ≤95% of baseline (5% improvement)
     
-    RATIONALE: Must demonstrate economic value.
+    RATIONALE: Must demonstrate economic value using real EUR costs.
+    
+    IMPORTANT: Problem uses objective weights (dimensionless), not EUR.
+    This test uses real 2022-2023 gas prices for economic comparison.
+    
     Test on Q1 2023.
     """
     problem = create_netherlands_problem(
@@ -198,16 +202,34 @@ def test_optimizer_vs_baseline_cost(daily_aggregated):
     
     comparison = compare_optimizer_to_baseline(problem)
     
-    opt_cost = comparison['optimizer']['cost']
-    baseline_cost = comparison['baseline']['cost']
+    # Use EUR costs (not dimensionless objective)
+    opt_cost_eur = comparison['optimizer']['cost_eur']
+    baseline_cost_eur = comparison['baseline']['cost_eur']
     cost_reduction_pct = comparison['improvement']['cost_reduction_pct']
+    cost_savings_eur = comparison['improvement']['cost_savings_eur']
     
-    print(f"\nOptimizer vs Baseline - Cost:")
+    print(f"\nOptimizer vs Baseline - Cost (EUR):")
     print(f"  Period: Q1 2023")
-    print(f"  Optimizer cost: {opt_cost:,.0f}")
-    print(f"  Baseline cost: {baseline_cost:,.0f}")
+    print(f"  Optimizer cost: {opt_cost_eur:,.0f} EUR")
+    print(f"  Baseline cost: {baseline_cost_eur:,.0f} EUR")
+    print(f"  Savings: {cost_savings_eur:,.0f} EUR")
     print(f"  Reduction: {cost_reduction_pct:.1f}%")
     print(f"  THRESHOLD: ≥5% reduction")
+    
+    # Sanity checks
+    print(f"\n  Sanity checks:")
+    print(f"    Optimizer cost > 0: {opt_cost_eur > 0}")
+    print(f"    Baseline cost > 0: {baseline_cost_eur > 0}")
+    print(f"    Improvement reasonable (<50%): {cost_reduction_pct < 50}")
+    
+    assert opt_cost_eur > 0, \
+        "Optimizer cost is zero - indicates free resource loophole or solver failure"
+    
+    assert baseline_cost_eur > 0, \
+        "Baseline cost is zero - baseline is invalid"
+    
+    assert 0 < cost_reduction_pct < 50, \
+        f"Cost reduction {cost_reduction_pct:.1f}% outside reasonable range (0-50%). Check calculation."
     
     assert cost_reduction_pct >= 5.0, \
         f"Cost reduction {cost_reduction_pct:.1f}% < 5% threshold. Optimizer doesn't provide sufficient value."

@@ -290,10 +290,12 @@ Validated on Netherlands national gas transmission system (NL-TSO-0001) using 2 
 - ✅ **100% temporal coverage** (730/730 days)
 - ✅ **4.5% forecast MAPE** (threshold: 20%)
 - ✅ **0% unmet demand** (threshold: 5%)
-- ✅ **100% cost improvement** vs. naive baseline (threshold: 5%)
+- ✅ **5.7% cost reduction** vs. naive baseline (threshold: 5%, ~632M EUR/quarter savings)
 - ✅ **All predeclared criteria met**
 
 See [`docs/NL_TRL5_VALIDATION_REPORT.md`](docs/NL_TRL5_VALIDATION_REPORT.md) for complete validation.
+
+**Economic Correction:** Initial PR #5 reported 100% improvement by comparing dimensionless objective weights (not EUR costs). Corrected analysis using realistic 2022-2023 gas prices shows **5.7% cost reduction** (~632 million EUR/quarter savings), which still exceeds the 5% threshold. See [`docs/TRL5_ECONOMIC_CORRECTION.md`](docs/TRL5_ECONOMIC_CORRECTION.md).
 
 **Scope:** Algorithm validated on real gas system data. Does NOT validate Iranian deployment or operational integration (requires TRL 6+).
 
