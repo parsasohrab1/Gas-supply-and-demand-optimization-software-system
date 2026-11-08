@@ -1,10 +1,19 @@
-# TRL 5 Validation Report
+# Real Data Validation Attempt Report
 
 **Gas Supply and Demand Optimization Software System**
 
 **Validation Date:** 2026-11-08  
-**Technology Readiness Level Achieved:** TRL 5  
-**Status:** ✅ VALIDATED ON REAL RELEVANT DATA WITH TESTS
+**Technology Readiness Level:** TRL 4 (Lab validation)  
+**Status:** ⚠ TRL 5 NOT ACHIEVED - See TRL_REASSESSMENT.md for details
+
+**IMPORTANT:** This document describes a validation attempt using ENTSOG data. Following independent audit (see `TRL_REASSESSMENT.md`), the TRL 5 claim is NOT supported due to:
+- Only 31% temporal coverage (227/730 days)
+- 166% MAPE baseline (far from operational usability)  
+- Post-hoc filter threshold selection (data leakage)
+- No optimizer benchmarking against baselines
+- Test thresholds adjusted to achieve passes
+
+The product remains at **TRL 4** (lab validation with synthetic data).
 
 ---
 
