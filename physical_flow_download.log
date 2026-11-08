@@ -1,0 +1,118 @@
+ENTSOG Physical Flow Data Download
+================================================================================
+
+Attempting to download ACTUAL physical flow data
+(Previous download got capacity bookings, not flows)
+
+================================================================================
+Trying operator: UK-TSO-0001
+================================================================================
+Test query status: 200
+✓ Found 91 Physical Flow records
+  Operators: <StringArray>
+['UK-TSO-0001']
+Length: 1, dtype: str
+✗ Error: 'pointType'
+
+================================================================================
+Trying operator: NL-TSO-0001
+================================================================================
+Test query status: 200
+✓ Found 100 Physical Flow records
+  Operators: <StringArray>
+['NL-TSO-0001']
+Length: 1, dtype: str
+  Point types: <StringArray>
+['Cross-Border Transmission IP between EU and Non-EU (import)',
+                      'Cross-Border Transmission IP within EU',
+                           'Cross-Border Storage IP within EU',
+                                               'Storage point',
+                                          'Distribution Point']
+Length: 5, dtype: str
+
+Downloading full date range...
+
+Downloading 2022-01-01 to 2022-01-31...
+  Offset 0: got 2668 records
+
+Downloading 2022-02-01 to 2022-02-28...
+  Offset 0: got 2410 records
+
+Downloading 2022-03-01 to 2022-03-31...
+  Offset 0: got 2668 records
+
+Downloading 2022-04-01 to 2022-04-30...
+  Offset 0: got 2522 records
+
+Downloading 2022-05-01 to 2022-05-31...
+  Offset 0: got 2600 records
+
+Downloading 2022-06-01 to 2022-06-30...
+  Offset 0: got 2521 records
+
+Downloading 2022-07-01 to 2022-07-31...
+  Offset 0: got 2697 records
+
+Downloading 2022-08-01 to 2022-08-31...
+  Offset 0: got 2697 records
+
+Downloading 2022-09-01 to 2022-09-30...
+  Offset 0: got 2670 records
+
+Downloading 2022-10-01 to 2022-10-31...
+  Offset 0: got 2759 records
+
+Downloading 2022-11-01 to 2022-11-30...
+  Offset 0: got 2670 records
+
+Downloading 2022-12-01 to 2022-12-31...
+  Offset 0: got 2759 records
+
+Downloading 2023-01-01 to 2023-01-31...
+  Offset 0: got 2759 records
+
+Downloading 2023-02-01 to 2023-02-28...
+  Offset 0: got 2492 records
+
+Downloading 2023-03-01 to 2023-03-31...
+  Offset 0: got 2759 records
+
+Downloading 2023-04-01 to 2023-04-30...
+  Offset 0: got 2850 records
+
+Downloading 2023-05-01 to 2023-05-31...
+  Offset 0: got 2945 records
+
+Downloading 2023-06-01 to 2023-06-30...
+  Offset 0: got 2850 records
+
+Downloading 2023-07-01 to 2023-07-31...
+  Offset 0: got 2945 records
+
+Downloading 2023-08-01 to 2023-08-31...
+  Offset 0: got 2945 records
+
+Downloading 2023-09-01 to 2023-09-30...
+  Offset 0: got 2850 records
+
+Downloading 2023-10-01 to 2023-10-31...
+  Offset 0: got 2945 records
+
+Downloading 2023-11-01 to 2023-11-30...
+  Offset 0: got 2850 records
+
+Downloading 2023-12-01 to 2023-12-31...
+  Offset 0: got 2945 records
+
+================================================================================
+Total records downloaded: 65776
+================================================================================
+
+Saved to: data/raw/entsog_physical_flows_2022-2023.csv
+
+Summary:
+  Date range: 2022-01-01 to 2023-12-31
+  Unique days: 730
+  Operators: <StringArray>
+['NL-TSO-0001']
+Length: 1, dtype: str

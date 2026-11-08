@@ -1,0 +1,369 @@
+Loading ENTSOG data...
+Loaded 43,489 records
+Date range: 2022-01-01 to 2023-11-29
+================================================================================
+OPERATOR ANALYSIS
+================================================================================
+
+Top 20 operators by record count:
+Operator             Days       Records    Rec/Day   
+--------------------------------------------------
+DE-TSO-0009          163        3761       23.1      
+DE-TSO-0005          177        3667       20.7      
+BE-TSO-0001          127        3558       28.0      
+UK-TSO-0001          117        3308       28.3      
+NL-TSO-0001          110        2786       25.3      
+DE-TSO-0001          129        2677       20.8      
+PL-TSO-0002          78         2158       27.7      
+HU-TSO-0001          74         1714       23.2      
+DE-TSO-0002          123        1493       12.1      
+GR-TSO-0001          117        1406       12.0      
+AT-TSO-0001          115        1381       12.0      
+FR-TSO-0003          71         1297       18.3      
+DE-TSO-0003          104        1173       11.3      
+BG-TSO-0001          140        1126       8.0       
+CZ-TSO-0001          118        1115       9.4       
+IT-TSO-0001          52         952        18.3      
+DE-TSO-0014          108        822        7.6       
+DE-TSO-0004          89         807        9.1       
+DE-TSO-0006          103        762        7.4       
+HR-TSO-0001          40         640        16.0      
+
+================================================================================
+DETAILED ANALYSIS: DE-TSO-0009
+================================================================================
+
+Total records: 3761
+Date range: 2022-01-01 to 2023-11-29
+Unique days: 163
+
+Point types:
+  Storage point: 1423
+  Cross-Border Transmission IP within EU: 1352
+  Cross-Border Storage IP within EU: 331
+  Cross-Border Transmission IP between EU and Non-EU (import): 321
+  Cross-Border Transmission IP between EU and Non-EU: 100
+  Aggregated Point - Final Consumers: 86
+  Aggregated production point - TP: 57
+  LNG Entry point: 28
+
+Directions:
+  entry: 2186
+  exit: 1575
+
+Indicators:
+  Allocation: 2889
+  Firm Technical: 591
+  Firm Available: 138
+  Firm Booked: 106
+  Interruptible Booked: 37
+
+Flow status:
+  Confirmed: 2888
+  Provisional: 1
+
+Aggregated points: 0 records
+
+================================================================================
+SUITABILITY ASSESSMENT: DE-TSO-0009
+================================================================================
+
+Temporal Coverage:
+  Date range: 2022-01-01 to 2023-11-29
+  Total days in range: 698
+  Days with data: 163
+  Coverage: 23.4%
+
+Daily Records:
+  Mean: 23.1
+  Median: 31
+  Min: 1
+  Max: 274
+
+Physical Flow Data:
+  Records: 0
+  Days: 0
+
+================================================================================
+SUITABILITY: ❌ NOT SUITABLE
+  - Coverage 23.4% < 70%
+  - Only 163 days (need >500)
+  - Missing Physical Flow data on some days
+================================================================================
+
+================================================================================
+DETAILED ANALYSIS: DE-TSO-0005
+================================================================================
+
+Total records: 3667
+Date range: 2022-01-01 to 2023-11-29
+Unique days: 177
+
+Point types:
+  Storage point: 1483
+  Cross-Border Transmission IP within EU: 1049
+  Cross-Border Transmission IP between EU and Non-EU (import): 595
+  Aggregated Point - Final Consumers: 286
+  Aggregated production point - TP: 244
+  LNG Entry point: 10
+
+Directions:
+  entry: 2263
+  exit: 1404
+
+Indicators:
+  Allocation: 1910
+  Interruptible Available: 500
+  Firm Technical: 458
+  Planned_Firm Capacity before interruption: 267
+  Firm Booked: 194
+  Firm Available: 192
+  Interruptible Booked: 62
+  Planned_Interruptible capacity before interruption: 42
+  Unplanned_Firm Capacity before interruption: 31
+  Actual_Interruptible capacity before interruption: 10
+  Planned interruption of firm capacity: 1
+
+Flow status:
+  Confirmed: 1906
+  Provisional: 4
+
+Aggregated points: 0 records
+
+================================================================================
+SUITABILITY ASSESSMENT: DE-TSO-0005
+================================================================================
+
+Temporal Coverage:
+  Date range: 2022-01-01 to 2023-11-29
+  Total days in range: 698
+  Days with data: 177
+  Coverage: 25.4%
+
+Daily Records:
+  Mean: 20.7
+  Median: 6
+  Min: 1
+  Max: 538
+
+Physical Flow Data:
+  Records: 0
+  Days: 0
+
+================================================================================
+SUITABILITY: ❌ NOT SUITABLE
+  - Coverage 25.4% < 70%
+  - Only 177 days (need >500)
+  - Missing Physical Flow data on some days
+================================================================================
+
+================================================================================
+DETAILED ANALYSIS: BE-TSO-0001
+================================================================================
+
+Total records: 3558
+Date range: 2022-01-01 to 2023-11-18
+Unique days: 127
+
+Point types:
+  Cross-Border Transmission IP within EU: 2003
+  Distribution Point: 382
+  Aggregated Point - Final Consumers: 322
+  Storage point: 265
+  Trading Point: 180
+  LNG Entry point: 150
+  Transmission Point: 112
+  Cross-Border Transmission IP between EU and Non-EU (import): 106
+  Cross-Border Transmission IP between EU and ExtEU: 38
+
+Directions:
+  exit: 1903
+  entry: 1655
+
+Indicators:
+  Allocation: 2030
+  Firm Technical: 673
+  Firm Booked: 346
+  Firm Available: 306
+  Interruptible Total: 124
+  Interruptible Available: 61
+  Interruptible Booked: 18
+
+Flow status:
+  Confirmed: 1977
+  Provisional: 53
+
+Aggregated points: 0 records
+
+================================================================================
+SUITABILITY ASSESSMENT: BE-TSO-0001
+================================================================================
+
+Temporal Coverage:
+  Date range: 2022-01-01 to 2023-11-18
+  Total days in range: 687
+  Days with data: 127
+  Coverage: 18.5%
+
+Daily Records:
+  Mean: 28.0
+  Median: 24
+  Min: 1
+  Max: 543
+
+Physical Flow Data:
+  Records: 0
+  Days: 0
+
+================================================================================
+SUITABILITY: ❌ NOT SUITABLE
+  - Coverage 18.5% < 70%
+  - Only 127 days (need >500)
+  - Missing Physical Flow data on some days
+================================================================================
+
+================================================================================
+DETAILED ANALYSIS: UK-TSO-0001
+================================================================================
+
+Total records: 3308
+Date range: 2022-01-01 to 2023-11-29
+Unique days: 117
+
+Point types:
+  Distribution Point ExtEU: 2362
+  Cross-Border Transmission IP between EU and ExtEU: 293
+  Storage point ExtEU: 192
+  Aggregated Point - Final Consumers ExtEU: 77
+  Aggregated production point - TP ExtEU: 67
+  Cross-Border Transmission IP between ExtEU and Non-EU (import): 55
+  Storage point: 51
+  LNG Entry point ExtEU: 50
+  LNG Entry point: 45
+  Aggregated production point - TP: 41
+  Aggregated Point - Final Consumers: 30
+  Cross-Border Transmission IP between EU and Non-EU (import): 30
+  Cross-Border Transmission IP within EU: 15
+
+Directions:
+  exit: 2747
+  entry: 561
+
+Indicators:
+  Firm Booked: 1142
+  Firm Available: 1133
+  Firm Technical: 277
+  Allocation: 212
+  Interruptible Total: 169
+  Interruptible Available: 155
+  Available through Surrender: 73
+  Available through UIOLI long-term: 70
+  Available through Oversubscription: 70
+  Interruptible Booked: 7
+
+Flow status:
+  Provisional: 212
+
+Aggregated points: 0 records
+
+================================================================================
+SUITABILITY ASSESSMENT: UK-TSO-0001
+================================================================================
+
+Temporal Coverage:
+  Date range: 2022-01-01 to 2023-11-29
+  Total days in range: 698
+  Days with data: 117
+  Coverage: 16.8%
+
+Daily Records:
+  Mean: 28.3
+  Median: 4
+  Min: 1
+  Max: 1463
+
+Physical Flow Data:
+  Records: 0
+  Days: 0
+
+================================================================================
+SUITABILITY: ❌ NOT SUITABLE
+  - Coverage 16.8% < 70%
+  - Only 117 days (need >500)
+  - Missing Physical Flow data on some days
+================================================================================
+
+================================================================================
+DETAILED ANALYSIS: NL-TSO-0001
+================================================================================
+
+Total records: 2786
+Date range: 2022-02-01 to 2023-11-28
+Unique days: 110
+
+Point types:
+  Cross-Border Storage IP within EU: 1146
+  Cross-Border Transmission IP within EU: 913
+  Storage point: 435
+  Cross-Border Transmission IP between EU and Non-EU (import): 91
+  LNG Entry point: 76
+  Aggregated production point - TP: 65
+  Aggregated Point - Final Consumers: 60
+
+Directions:
+  exit: 1477
+  entry: 1309
+
+Indicators:
+  Firm Technical: 679
+  Interruptible Total: 631
+  Interruptible Available: 548
+  Firm Booked: 424
+  Available through Surrender: 167
+  Firm Available: 118
+  Allocation: 116
+  Available through Oversubscription: 103
+
+Flow status:
+  Provisional: 116
+
+Aggregated points: 0 records
+
+================================================================================
+SUITABILITY ASSESSMENT: NL-TSO-0001
+================================================================================
+
+Temporal Coverage:
+  Date range: 2022-02-01 to 2023-11-28
+  Total days in range: 666
+  Days with data: 110
+  Coverage: 16.5%
+
+Daily Records:
+  Mean: 25.3
+  Median: 3
+  Min: 1
+  Max: 618
+
+Physical Flow Data:
+  Records: 0
+  Days: 0
+
+================================================================================
+SUITABILITY: ❌ NOT SUITABLE
+  - Coverage 16.5% < 70%
+  - Only 110 days (need >500)
+  - Missing Physical Flow data on some days
+================================================================================
+
+================================================================================
+FINAL RECOMMENDATION
+================================================================================
+
+❌ No single operator meets TRL 5 criteria
+   BLOCKER: Cannot achieve TRL 5 with available data
+
+   Options:
+   1. Obtain better quality data source
+   2. Accept TRL 4 status with documented data limitation
+   3. Use synthetic/representative data for demonstration

@@ -1,0 +1,92 @@
+INVESTIGATION: Coherent Public Operational Gas Data Sources
+================================================================================
+
+Requirements:
+  1. Single well-defined geography
+  2. Non-duplicated flows/units
+  3. Authoritative source with metadata
+  4. Good temporal coverage (>70%)
+  5. No authentication/purchase required
+  6. Reproducible download
+
+================================================================================
+CANDIDATE SOURCES
+================================================================================
+================================================================================
+OPTION 1: ENTSOG Single Balancing Zone
+================================================================================
+
+Checking ENTSOG operators...
+  Failed: 404
+
+================================================================================
+OPTION 2: UK National Grid Gas
+================================================================================
+
+UK National Grid publishes:
+  - Daily gas demand data
+  - LDZ (Local Distribution Zone) demand
+  - Storage levels
+  - Import/export flows
+  Source: https://mip-prod-web.azurewebsites.net/
+  Data Portal: https://data.nationalgas.com/
+  Error accessing API: HTTPSConnectionPool(host='mip-prod-web.azurewebsites.net', port=443): Max retries exceeded with url: /api/v1/SystemData/DemandData?dateFrom=2023-01-01&dateTo=2023-01-07 (Caused by NameResolutionError("<urllib3.connection.HTTPSConnection object at 0x7f600ead0c50>: Failed to resolve 'mip-prod-web.azurewebsites.net' ([Errno -2] Name or service not known)"))
+
+================================================================================
+OPTION 3: German Bundesnetzagentur / Trading Hub Europe
+================================================================================
+
+Germany consolidated into Trading Hub Europe (THE):
+  - Single virtual trading point for Germany
+  - Replaced NCG and Gaspool
+  - Publishes balancing data
+  - Website: https://www.tradinghub.eu/
+
+  Note: May require manual download, not clear API
+  ENTSOG has German data under operator THE-TSO-0001
+
+================================================================================
+OPTION 4: US EIA Natural Gas Data
+================================================================================
+
+US EIA publishes:
+  - Daily/weekly natural gas storage
+  - Production estimates
+  - Consumption by sector
+  - Import/export
+  Source: https://www.eia.gov/naturalgas/
+  API: https://www.eia.gov/opendata/
+
+  Strengths:
+    + Authoritative US government data
+    + Free API (requires key)
+    + Good documentation
+    + National-level aggregation (no TSO duplication)
+
+  Limitations:
+    - Weekly not daily for some series
+    - May not have detailed dispatch optimization data
+
+================================================================================
+RECOMMENDATION
+================================================================================
+
+Best option: ENTSOG filtered to single balancing zone
+
+Strategy:
+  1. Query ENTSOG for a single country/operator
+  2. Focus on 'Aggregated' pointType (avoids interconnection duplication)
+  3. Use one consistent TSO (e.g., UK-TSO-0001, NL-TSO-0001)
+  4. Get 2+ years of daily data
+  5. Document geographic boundary clearly
+
+Example query:
+  Operator: UK-TSO-0001 (National Gas Transmission)
+  Point type: Aggregated or LNG/Production/Storage
+  Indicator: Physical Flow
+  Period: 2022-2024
+  Geography: Great Britain gas transmission system
+
+Alternative if ENTSOG insufficient:
+  Use UK National Grid direct API (if accessible)
+  Or document data limitation as blocking issue

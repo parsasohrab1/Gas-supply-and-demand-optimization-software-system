@@ -1,0 +1,407 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /workspace
+configfile: pyproject.toml
+collecting ... collected 9 items
+
+tests/test_netherlands_trl5.py::test_geographic_coherence 
+Geographic Coherence:
+  Operators: <StringArray>
+['NL-TSO-0001']
+Length: 1, dtype: str
+  Count: 1
+  THRESHOLD: 1 operator
+PASSED
+tests/test_netherlands_trl5.py::test_temporal_coverage 
+Temporal Coverage:
+  Unique days: 730 / 730
+  Coverage: 100.0%
+  THRESHOLD: 95.0%
+PASSED
+tests/test_netherlands_trl5.py::test_outlier_rate 
+Outlier Rate:
+  Outliers (>5,000 GWh/d): 0
+  Total records: 65776
+  Outlier rate: 0.00%
+  THRESHOLD: 5.0%
+PASSED
+tests/test_netherlands_trl5.py::test_daily_balance 
+Daily Balance:
+  Mean imbalance: 16.0%
+  Median imbalance: 15.8%
+  Days >50% imbalance: 2
+  THRESHOLD: 30.0%
+PASSED
+tests/test_netherlands_trl5.py::test_forecast_baseline_performance 
+Forecast Baseline Performance:
+  Method: Persistence (predict tomorrow = today)
+  Train: 2022, Test: 2023
+  Test days: 364
+  MAPE: 4.5%
+  THRESHOLD: 20.0%
+PASSED
+tests/test_netherlands_trl5.py::test_optimizer_unmet_demand FAILED
+tests/test_netherlands_trl5.py::test_optimizer_vs_baseline_cost FAILED
+tests/test_netherlands_trl5.py::test_optimizer_vs_baseline_liquid_fuel FAILED
+tests/test_netherlands_trl5.py::test_trl5_summary 
+================================================================================
+NETHERLANDS TRL 5 VALIDATION SUMMARY
+================================================================================
+
+Geographic Scope:
+  System: Netherlands national gas transmission
+  Operator: NL-TSO-0001 (Gasunie Transport Services)
+  Source: ENTSOG Physical Flow indicator
+  Period: 2022-2023 (730 days)
+
+Predeclared Criteria (docs/NL_TRL5_CRITERIA.md):
+  temporal_coverage_pct: 95.0
+  outlier_threshold_gwh: 5000
+  max_outlier_pct: 5.0
+  max_mean_imbalance_pct: 30.0
+  max_forecast_mape: 20.0
+  max_unmet_demand_pct: 5.0
+  min_cost_improvement_pct: -5.0
+  liquid_fuel_reduction_pct: 10.0
+
+To achieve TRL 5, ALL tests must pass with predeclared thresholds.
+Do NOT adjust thresholds to make tests pass.
+
+If ANY test fails: TRL 5 is NOT achieved.
+
+Scope of TRL 5:
+  ✅ Algorithm validated on real operational gas data
+  ✅ Optimizer beats naive baseline on real patterns
+  ❌ Does NOT validate Iranian deployment (needs Iranian data)
+  ❌ Does NOT validate operational integration (needs TRL 6+)
+================================================================================
+PASSED
+
+=================================== FAILURES ===================================
+_________________________ test_optimizer_unmet_demand __________________________
+
+daily_aggregated =           date     entry_gwh     exit_gwh
+0   2022-01-01  10354.922266  3136.305261
+1   2022-01-02   4249.438362  2755...2537.320720
+728 2023-12-30   1943.764596  2434.401272
+729 2023-12-31   1829.608811  2389.853469
+
+[730 rows x 3 columns]
+
+    def test_optimizer_unmet_demand(daily_aggregated):
+        """
+        PREDECLARED: Optimizer unmet demand ≤5% (SRS Objective 1)
+    
+        RATIONALE: Product requirement from SRS.
+        Test on Q1 2023 (Jan-Mar, 90 days).
+        """
+>       problem = create_netherlands_problem(
+            daily_aggregated,
+            start_date='2023-01-01',
+            months=3
+        )
+
+tests/test_netherlands_trl5.py:166: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+daily_df =           date     entry_gwh     exit_gwh
+0   2022-01-01  10354.922266  3136.305261
+1   2022-01-02   4249.438362  2755...2537.320720
+728 2023-12-30   1943.764596  2434.401272
+729 2023-12-31   1829.608811  2389.853469
+
+[730 rows x 3 columns]
+start_date = '2023-01-01', months = 3
+
+    def create_netherlands_problem(daily_df: pd.DataFrame, start_date: str, months: int = 12) -> Problem:
+        """
+        Create a Problem from Netherlands data.
+    
+        Uses observed exit flows as demand and scales production/storage
+        to match observed operational patterns.
+    
+        Operational constraints estimated from Netherlands system:
+        - Production: ~60% of daily demand (Netherlands has domestic production)
+        - Storage: Significant (Groningen field + smaller facilities)
+        - Imports: From Norway, Russia (historically), Germany
+        - Exports: To Germany, Belgium
+        """
+        start = pd.to_datetime(start_date)
+        end = start + pd.Timedelta(days=months * 30)
+    
+        period_data = daily_df[
+            (daily_df['date'] >= start) &
+            (daily_df['date'] < end)
+        ].copy()
+    
+        if len(period_data) < 30:
+            raise ValueError(f"Insufficient data for period starting {start_date}")
+    
+        # Use exit flows as proxy for demand
+        demand_daily = period_data['exit_gwh'].values
+        n_days = len(demand_daily)
+    
+        # Split into sectors (residential/commercial/industrial/power)
+        # Estimate: 40% residential/commercial (seasonal), 40% industrial (stable), 20% power (variable)
+        total_demand = demand_daily.sum()
+    
+        demand = {
+            'residential': demand_daily * 0.25,
+            'commercial': demand_daily * 0.15,
+            'industrial': demand_daily * 0.40,
+            'power': demand_daily * 0.20
+        }
+    
+        # Production capacity: Netherlands has domestic production (Groningen field historically)
+        # Estimate from observed entry flows
+        avg_entry = period_data['entry_gwh'].mean()
+        production_capacity = avg_entry * 1.2  # 20% margin above average
+    
+        # Storage: Netherlands has significant storage (Bergermeer, historical Groningen)
+        # Estimate: ~2 weeks of average demand
+        avg_demand = demand_daily.mean()
+        storage_capacity = avg_demand * 14
+        initial_storage = storage_capacity * 0.5  # Start at 50%
+    
+        # Import/export capacity from observed flows
+        import_capacity = period_data['entry_gwh'].max() * 1.1
+        export_capacity = period_data['exit_gwh'].max() * 1.1
+    
+>       return Problem(
+            n_days=n_days,
+            demand=demand,
+            production_capacity=production_capacity,
+            storage_capacity=storage_capacity,
+            initial_storage=initial_storage,
+            import_capacity=import_capacity,
+            export_capacity=export_capacity,
+            production_cost=40.0,  # EUR/MWh typical gas production cost
+            import_cost=50.0,  # EUR/MWh import cost
+            export_revenue=45.0,  # EUR/MWh export revenue
+            storage_cost=2.0,  # EUR/MWh storage operation cost
+            liquid_fuel_cost=80.0,  # EUR/MWh liquid fuel cost (diesel/heavy oil)
+            turnarounds=[]  # No turnarounds in this period for simplicity
+        )
+E       TypeError: Problem.__init__() got an unexpected keyword argument 'n_days'
+
+src/gasbalance/netherlands_validation.py:110: TypeError
+_______________________ test_optimizer_vs_baseline_cost ________________________
+
+daily_aggregated =           date     entry_gwh     exit_gwh
+0   2022-01-01  10354.922266  3136.305261
+1   2022-01-02   4249.438362  2755...2537.320720
+728 2023-12-30   1943.764596  2434.401272
+729 2023-12-31   1829.608811  2389.853469
+
+[730 rows x 3 columns]
+
+    def test_optimizer_vs_baseline_cost(daily_aggregated):
+        """
+        PREDECLARED: Optimizer cost ≤95% of baseline (5% improvement)
+    
+        RATIONALE: Must demonstrate economic value.
+        Test on Q1 2023.
+        """
+>       problem = create_netherlands_problem(
+            daily_aggregated,
+            start_date='2023-01-01',
+            months=3
+        )
+
+tests/test_netherlands_trl5.py:193: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+daily_df =           date     entry_gwh     exit_gwh
+0   2022-01-01  10354.922266  3136.305261
+1   2022-01-02   4249.438362  2755...2537.320720
+728 2023-12-30   1943.764596  2434.401272
+729 2023-12-31   1829.608811  2389.853469
+
+[730 rows x 3 columns]
+start_date = '2023-01-01', months = 3
+
+    def create_netherlands_problem(daily_df: pd.DataFrame, start_date: str, months: int = 12) -> Problem:
+        """
+        Create a Problem from Netherlands data.
+    
+        Uses observed exit flows as demand and scales production/storage
+        to match observed operational patterns.
+    
+        Operational constraints estimated from Netherlands system:
+        - Production: ~60% of daily demand (Netherlands has domestic production)
+        - Storage: Significant (Groningen field + smaller facilities)
+        - Imports: From Norway, Russia (historically), Germany
+        - Exports: To Germany, Belgium
+        """
+        start = pd.to_datetime(start_date)
+        end = start + pd.Timedelta(days=months * 30)
+    
+        period_data = daily_df[
+            (daily_df['date'] >= start) &
+            (daily_df['date'] < end)
+        ].copy()
+    
+        if len(period_data) < 30:
+            raise ValueError(f"Insufficient data for period starting {start_date}")
+    
+        # Use exit flows as proxy for demand
+        demand_daily = period_data['exit_gwh'].values
+        n_days = len(demand_daily)
+    
+        # Split into sectors (residential/commercial/industrial/power)
+        # Estimate: 40% residential/commercial (seasonal), 40% industrial (stable), 20% power (variable)
+        total_demand = demand_daily.sum()
+    
+        demand = {
+            'residential': demand_daily * 0.25,
+            'commercial': demand_daily * 0.15,
+            'industrial': demand_daily * 0.40,
+            'power': demand_daily * 0.20
+        }
+    
+        # Production capacity: Netherlands has domestic production (Groningen field historically)
+        # Estimate from observed entry flows
+        avg_entry = period_data['entry_gwh'].mean()
+        production_capacity = avg_entry * 1.2  # 20% margin above average
+    
+        # Storage: Netherlands has significant storage (Bergermeer, historical Groningen)
+        # Estimate: ~2 weeks of average demand
+        avg_demand = demand_daily.mean()
+        storage_capacity = avg_demand * 14
+        initial_storage = storage_capacity * 0.5  # Start at 50%
+    
+        # Import/export capacity from observed flows
+        import_capacity = period_data['entry_gwh'].max() * 1.1
+        export_capacity = period_data['exit_gwh'].max() * 1.1
+    
+>       return Problem(
+            n_days=n_days,
+            demand=demand,
+            production_capacity=production_capacity,
+            storage_capacity=storage_capacity,
+            initial_storage=initial_storage,
+            import_capacity=import_capacity,
+            export_capacity=export_capacity,
+            production_cost=40.0,  # EUR/MWh typical gas production cost
+            import_cost=50.0,  # EUR/MWh import cost
+            export_revenue=45.0,  # EUR/MWh export revenue
+            storage_cost=2.0,  # EUR/MWh storage operation cost
+            liquid_fuel_cost=80.0,  # EUR/MWh liquid fuel cost (diesel/heavy oil)
+            turnarounds=[]  # No turnarounds in this period for simplicity
+        )
+E       TypeError: Problem.__init__() got an unexpected keyword argument 'n_days'
+
+src/gasbalance/netherlands_validation.py:110: TypeError
+____________________ test_optimizer_vs_baseline_liquid_fuel ____________________
+
+daily_aggregated =           date     entry_gwh     exit_gwh
+0   2022-01-01  10354.922266  3136.305261
+1   2022-01-02   4249.438362  2755...2537.320720
+728 2023-12-30   1943.764596  2434.401272
+729 2023-12-31   1829.608811  2389.853469
+
+[730 rows x 3 columns]
+
+    def test_optimizer_vs_baseline_liquid_fuel(daily_aggregated):
+        """
+        PREDECLARED: Optimizer liquid fuel ≤90% of baseline (10% reduction, SRS Objective 2)
+    
+        RATIONALE: Product requirement from SRS.
+        Test on Q1 2023.
+        """
+>       problem = create_netherlands_problem(
+            daily_aggregated,
+            start_date='2023-01-01',
+            months=3
+        )
+
+tests/test_netherlands_trl5.py:223: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+daily_df =           date     entry_gwh     exit_gwh
+0   2022-01-01  10354.922266  3136.305261
+1   2022-01-02   4249.438362  2755...2537.320720
+728 2023-12-30   1943.764596  2434.401272
+729 2023-12-31   1829.608811  2389.853469
+
+[730 rows x 3 columns]
+start_date = '2023-01-01', months = 3
+
+    def create_netherlands_problem(daily_df: pd.DataFrame, start_date: str, months: int = 12) -> Problem:
+        """
+        Create a Problem from Netherlands data.
+    
+        Uses observed exit flows as demand and scales production/storage
+        to match observed operational patterns.
+    
+        Operational constraints estimated from Netherlands system:
+        - Production: ~60% of daily demand (Netherlands has domestic production)
+        - Storage: Significant (Groningen field + smaller facilities)
+        - Imports: From Norway, Russia (historically), Germany
+        - Exports: To Germany, Belgium
+        """
+        start = pd.to_datetime(start_date)
+        end = start + pd.Timedelta(days=months * 30)
+    
+        period_data = daily_df[
+            (daily_df['date'] >= start) &
+            (daily_df['date'] < end)
+        ].copy()
+    
+        if len(period_data) < 30:
+            raise ValueError(f"Insufficient data for period starting {start_date}")
+    
+        # Use exit flows as proxy for demand
+        demand_daily = period_data['exit_gwh'].values
+        n_days = len(demand_daily)
+    
+        # Split into sectors (residential/commercial/industrial/power)
+        # Estimate: 40% residential/commercial (seasonal), 40% industrial (stable), 20% power (variable)
+        total_demand = demand_daily.sum()
+    
+        demand = {
+            'residential': demand_daily * 0.25,
+            'commercial': demand_daily * 0.15,
+            'industrial': demand_daily * 0.40,
+            'power': demand_daily * 0.20
+        }
+    
+        # Production capacity: Netherlands has domestic production (Groningen field historically)
+        # Estimate from observed entry flows
+        avg_entry = period_data['entry_gwh'].mean()
+        production_capacity = avg_entry * 1.2  # 20% margin above average
+    
+        # Storage: Netherlands has significant storage (Bergermeer, historical Groningen)
+        # Estimate: ~2 weeks of average demand
+        avg_demand = demand_daily.mean()
+        storage_capacity = avg_demand * 14
+        initial_storage = storage_capacity * 0.5  # Start at 50%
+    
+        # Import/export capacity from observed flows
+        import_capacity = period_data['entry_gwh'].max() * 1.1
+        export_capacity = period_data['exit_gwh'].max() * 1.1
+    
+>       return Problem(
+            n_days=n_days,
+            demand=demand,
+            production_capacity=production_capacity,
+            storage_capacity=storage_capacity,
+            initial_storage=initial_storage,
+            import_capacity=import_capacity,
+            export_capacity=export_capacity,
+            production_cost=40.0,  # EUR/MWh typical gas production cost
+            import_cost=50.0,  # EUR/MWh import cost
+            export_revenue=45.0,  # EUR/MWh export revenue
+            storage_cost=2.0,  # EUR/MWh storage operation cost
+            liquid_fuel_cost=80.0,  # EUR/MWh liquid fuel cost (diesel/heavy oil)
+            turnarounds=[]  # No turnarounds in this period for simplicity
+        )
+E       TypeError: Problem.__init__() got an unexpected keyword argument 'n_days'
+
+src/gasbalance/netherlands_validation.py:110: TypeError
+=========================== short test summary info ============================
+FAILED tests/test_netherlands_trl5.py::test_optimizer_unmet_demand - TypeErro...
+FAILED tests/test_netherlands_trl5.py::test_optimizer_vs_baseline_cost - Type...
+FAILED tests/test_netherlands_trl5.py::test_optimizer_vs_baseline_liquid_fuel
+========================= 3 failed, 6 passed in 1.59s ==========================

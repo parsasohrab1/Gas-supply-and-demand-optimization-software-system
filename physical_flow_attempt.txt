@@ -1,0 +1,44 @@
+ENTSOG Physical Flow Data Download
+================================================================================
+
+Attempting to download ACTUAL physical flow data
+(Previous download got capacity bookings, not flows)
+
+================================================================================
+Trying operator: UK-TSO-0001
+================================================================================
+Test query status: 200
+✓ Found 91 Physical Flow records
+  Operators: <StringArray>
+['UK-TSO-0001']
+Length: 1, dtype: str
+✗ Error: 'pointType'
+
+================================================================================
+Trying operator: NL-TSO-0001
+================================================================================
+Test query status: 200
+✓ Found 100 Physical Flow records
+  Operators: <StringArray>
+['NL-TSO-0001']
+Length: 1, dtype: str
+  Point types: <StringArray>
+['Cross-Border Transmission IP between EU and Non-EU (import)',
+                      'Cross-Border Transmission IP within EU',
+                           'Cross-Border Storage IP within EU',
+                                               'Storage point',
+                                          'Distribution Point']
+Length: 5, dtype: str
+
+Downloading full date range...
+
+================================================================================
+DATA ACQUISITION FAILURE
+================================================================================
+
+BLOCKER: Cannot obtain physical flow data for TRL 5 validation
+
+Options:
+  1. Accept TRL 4 status (lab validation only)
+  2. Use synthetic representative data for methodology demonstration
+  3. Acknowledge data limitation in TRL assessment
