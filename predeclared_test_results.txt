@@ -1,0 +1,308 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /workspace
+configfile: pyproject.toml
+collecting ... collected 7 items
+
+tests/test_predeclared_trl5_criteria.py::test_data_temporal_coverage 
+Temporal Coverage:
+  Unique days: 497 / 730
+  Coverage: 68.1%
+  THRESHOLD: 70.0%
+FAILED
+tests/test_predeclared_trl5_criteria.py::test_data_quality_outliers 
+Data Quality - Outliers:
+  Outlier rate: 2.5%
+  THRESHOLD: 5.0%
+  Outlier definition: >20,000 GWh/d
+PASSED
+tests/test_predeclared_trl5_criteria.py::test_daily_imbalance 
+Daily Imbalance:
+  Mean: inf%
+  THRESHOLD: 30.0%
+FAILED
+tests/test_predeclared_trl5_criteria.py::test_forecast_baseline_mape 
+Forecast Baselines:
+  Seasonal MAPE: 6673.1%
+  Persistence MAPE: 164.4%
+  Best MAPE: 164.4%
+  THRESHOLD: 30.0%
+FAILED
+tests/test_predeclared_trl5_criteria.py::test_optimizer_unmet_demand FAILED
+tests/test_predeclared_trl5_criteria.py::test_seasonal_pattern_reasonable 
+Seasonal Pattern:
+  Winter average: 4847 GWh/d
+  Summer average: 1345 GWh/d
+  Ratio: 3.60x
+  THRESHOLD: 1.2x - 2.5x
+FAILED
+tests/test_predeclared_trl5_criteria.py::test_trl5_summary 
+================================================================================
+TRL 5 CRITERIA ASSESSMENT SUMMARY
+================================================================================
+
+Predeclared thresholds (see docs/PREDECLARED_TRL5_CRITERIA.md):
+  min_temporal_coverage_pct: 70.0
+  max_outlier_pct: 5.0
+  outlier_threshold_gwh: 20000
+  max_daily_imbalance_pct: 30.0
+  max_forecast_mape: 30.0
+  max_unmet_demand_pct: 5.0
+  min_seasonal_ratio: 1.2
+  max_seasonal_ratio: 2.5
+
+To achieve TRL 5, ALL above tests must pass with predeclared thresholds.
+Do NOT adjust thresholds to make tests pass.
+
+If ANY test fails: TRL 5 is NOT achieved. Product remains at TRL 4.
+================================================================================
+PASSED
+
+=================================== FAILURES ===================================
+_________________________ test_data_temporal_coverage __________________________
+
+    def test_data_temporal_coverage():
+        """
+        PREDECLARED: ≥70% temporal coverage (511/730 days)
+    
+        RATIONALE: Must cover multiple seasonal cycles adequately.
+        DO NOT MODIFY this threshold.
+        """
+        df_clean, _ = load_data_with_predeclared_filters()
+    
+        # Filter to requested period
+        df_period = df_clean[
+            (df_clean['gasDay'] >= pd.to_datetime('2022-01-01').date()) &
+            (df_clean['gasDay'] <= pd.to_datetime('2023-12-31').date())
+        ]
+    
+        unique_days = df_period['gasDay'].nunique()
+        requested_days = 730  # 2022-2023
+        coverage_pct = 100 * unique_days / requested_days
+    
+        print(f"\nTemporal Coverage:")
+        print(f"  Unique days: {unique_days} / {requested_days}")
+        print(f"  Coverage: {coverage_pct:.1f}%")
+        print(f"  THRESHOLD: {THRESHOLDS['min_temporal_coverage_pct']}%")
+    
+>       assert coverage_pct >= THRESHOLDS['min_temporal_coverage_pct'], \
+            f"Coverage {coverage_pct:.1f}% < {THRESHOLDS['min_temporal_coverage_pct']}% threshold. TRL 5 NOT ACHIEVED."
+E       AssertionError: Coverage 68.1% < 70.0% threshold. TRL 5 NOT ACHIEVED.
+E       assert 68.08219178082192 >= 70.0
+
+tests/test_predeclared_trl5_criteria.py:77: AssertionError
+_____________________________ test_daily_imbalance _____________________________
+
+    def test_daily_imbalance():
+        """
+        PREDECLARED: Mean daily imbalance ≤30%
+    
+        RATIONALE: >30% suggests data incompleteness or systematic errors.
+        DO NOT MODIFY this threshold.
+        """
+        df_clean, _ = load_data_with_predeclared_filters()
+    
+        # Aggregate by day and direction
+        daily = df_clean.groupby(['gasDay', 'directionKey'])['value_gwh'].sum().unstack(fill_value=0)
+        daily['imbalance_pct'] = 100 * abs(daily.get('entry', 0) - daily.get('exit', 0)) / daily.get('exit', 1)
+    
+        mean_imbalance = daily['imbalance_pct'].mean()
+    
+        print(f"\nDaily Imbalance:")
+        print(f"  Mean: {mean_imbalance:.1f}%")
+        print(f"  THRESHOLD: {THRESHOLDS['max_daily_imbalance_pct']}%")
+    
+>       assert mean_imbalance <= THRESHOLDS['max_daily_imbalance_pct'], \
+            f"Mean imbalance {mean_imbalance:.1f}% > {THRESHOLDS['max_daily_imbalance_pct']}% threshold. Data incomplete or erroneous."
+E       AssertionError: Mean imbalance inf% > 30.0% threshold. Data incomplete or erroneous.
+E       assert np.float64(inf) <= 30.0
+
+tests/test_predeclared_trl5_criteria.py:118: AssertionError
+_________________________ test_forecast_baseline_mape __________________________
+
+    def test_forecast_baseline_mape():
+        """
+        PREDECLARED: Forecast MAPE ≤30% for at least one baseline
+    
+        RATIONALE: Optimization requires usable forecasts. >30% MAPE is operationally inadequate.
+        DO NOT MODIFY this threshold.
+        """
+        df_clean, _ = load_data_with_predeclared_filters()
+    
+        # Aggregate flows
+        daily = df_clean.groupby(['gasDay', 'directionKey'])['value_gwh'].sum().unstack(fill_value=0)
+        daily_df = pd.DataFrame({
+            'date': daily.index,
+            'total_exit_gwh': daily.get('exit', 0).values
+        }).reset_index(drop=True)
+    
+        if len(daily_df) < 100:
+            pytest.skip(f"Insufficient data for forecast test: {len(daily_df)} days")
+    
+        # Test multiple baselines
+        train_days = int(len(daily_df) * 0.7)
+        test_days = len(daily_df) - train_days
+    
+        # Seasonal baseline
+        actual_seas, predicted_seas = validation.calculate_baseline_forecast(
+            daily_df, train_days, test_days, method='seasonal'
+        )
+        mape_seas = validation.mean_absolute_percentage_error(actual_seas, predicted_seas)
+    
+        # Persistence baseline
+        actual_pers, predicted_pers = validation.calculate_baseline_forecast(
+            daily_df, train_days, test_days, method='persistence'
+        )
+        mape_pers = validation.mean_absolute_percentage_error(actual_pers, predicted_pers)
+    
+        best_mape = min(mape_seas, mape_pers)
+    
+        print(f"\nForecast Baselines:")
+        print(f"  Seasonal MAPE: {mape_seas:.1f}%")
+        print(f"  Persistence MAPE: {mape_pers:.1f}%")
+        print(f"  Best MAPE: {best_mape:.1f}%")
+        print(f"  THRESHOLD: {THRESHOLDS['max_forecast_mape']}%")
+    
+>       assert best_mape <= THRESHOLDS['max_forecast_mape'], \
+            f"Best baseline MAPE {best_mape:.1f}% > {THRESHOLDS['max_forecast_mape']}% threshold. Forecasts inadequate for optimization."
+E       AssertionError: Best baseline MAPE 164.4% > 30.0% threshold. Forecasts inadequate for optimization.
+E       assert np.float64(164.44525589941813) <= 30.0
+
+tests/test_predeclared_trl5_criteria.py:165: AssertionError
+_________________________ test_optimizer_unmet_demand __________________________
+
+    def test_optimizer_unmet_demand():
+        """
+        PREDECLARED: Unmet demand ≤5% (SRS Objective 1)
+    
+        RATIONALE: This is the stated product requirement.
+        DO NOT MODIFY this threshold.
+        """
+        df_clean, _ = load_data_with_predeclared_filters()
+    
+        # Create monthly problem
+        daily = df_clean.groupby(['gasDay', 'directionKey'])['value_gwh'].sum().unstack(fill_value=0)
+        daily_df = pd.DataFrame({
+            'date': daily.index,
+            'total_entry_gwh': daily.get('entry', 0).values,
+            'total_exit_gwh': daily.get('exit', 0).values
+        }).reset_index(drop=True)
+    
+        if len(daily_df) < 30:
+            pytest.skip(f"Insufficient data for optimizer test: {len(daily_df)} days")
+    
+        start_date = str(daily_df['date'].min())
+        months = min(12, len(daily_df) // 25)
+    
+>       problem = validation.create_monthly_problem(daily_df, start_date, months=months)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_predeclared_trl5_criteria.py:192: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/gasbalance/validation.py:106: in create_monthly_problem
+    monthly = subset.groupby('month').agg({
+/home/ubuntu/.local/lib/python3.12/site-packages/pandas/core/groupby/generic.py:2275: in aggregate
+    result = op.agg()
+             ^^^^^^^^
+/home/ubuntu/.local/lib/python3.12/site-packages/pandas/core/apply.py:350: in agg
+    return self.agg_dict_like()
+           ^^^^^^^^^^^^^^^^^^^^
+/home/ubuntu/.local/lib/python3.12/site-packages/pandas/core/apply.py:582: in agg_dict_like
+    return self.agg_or_apply_dict_like(op_name="agg")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/ubuntu/.local/lib/python3.12/site-packages/pandas/core/apply.py:1906: in agg_or_apply_dict_like
+    result_index, result_data = self.compute_dict_like(
+/home/ubuntu/.local/lib/python3.12/site-packages/pandas/core/apply.py:621: in compute_dict_like
+    func = self.normalize_dictlike_arg(op_name, selected_obj, func)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <pandas.core.apply.GroupByApply object at 0x7fc2795ca480>, how = 'agg'
+obj =         date  total_entry_gwh  total_exit_gwh    month
+0 2013-09-01        5197.9200         0.00000  2013-09
+1 2013-0...  2013-09
+2 2013-10-01       12681.8055      1813.62741  2013-10
+3 2014-06-01         882.0000         0.00000  2014-06
+func = {'total_entry_gwh': 'mean', 'total_exit_gwh': 'mean', 'net_flow_gwh': 'mean'}
+
+    def normalize_dictlike_arg(
+        self, how: str, obj: DataFrame | Series, func: AggFuncTypeDict
+    ) -> AggFuncTypeDict:
+        """
+        Handler for dict-like argument.
+    
+        Ensures that necessary columns exist if obj is a DataFrame, and
+        that a nested renamer is not passed. Also normalizes to all lists
+        when values consists of a mix of list and non-lists.
+        """
+        assert how in ("apply", "agg", "transform")
+    
+        # Can't use func.values(); wouldn't work for a Series
+        if (
+            how == "agg"
+            and isinstance(obj, ABCSeries)
+            and any(is_list_like(v) for _, v in func.items())
+        ) or (any(is_dict_like(v) for _, v in func.items())):
+            # GH 15931 - deprecation of renaming keys
+            raise SpecificationError("nested renamer is not supported")
+    
+        if obj.ndim != 1:
+            # Check for missing columns on a frame
+            from pandas import Index
+    
+            cols = Index(list(func.keys())).difference(obj.columns, sort=True)
+            if len(cols) > 0:
+                # GH 58474
+>               raise KeyError(f"Label(s) {list(cols)} do not exist")
+E               KeyError: "Label(s) ['net_flow_gwh'] do not exist"
+
+/home/ubuntu/.local/lib/python3.12/site-packages/pandas/core/apply.py:848: KeyError
+_______________________ test_seasonal_pattern_reasonable _______________________
+
+    def test_seasonal_pattern_reasonable():
+        """
+        PREDECLARED: Winter/summer ratio between 1.2x and 2.5x
+    
+        RATIONALE: Validates seasonal pattern is reasonable for gas demand.
+        DO NOT MODIFY these thresholds.
+        """
+        df_clean, _ = load_data_with_predeclared_filters()
+    
+        daily = df_clean.groupby(['gasDay', 'directionKey'])['value_gwh'].sum().unstack(fill_value=0)
+        daily_df = pd.DataFrame({
+            'date': pd.to_datetime(daily.index),
+            'exit_gwh': daily.get('exit', 0).values
+        })
+    
+        daily_df['month'] = daily_df['date'].dt.month
+    
+        winter_months = daily_df[daily_df['month'].isin([12, 1, 2])]['exit_gwh']
+        summer_months = daily_df[daily_df['month'].isin([6, 7, 8])]['exit_gwh']
+    
+        if len(winter_months) < 10 or len(summer_months) < 10:
+            pytest.skip("Insufficient seasonal data")
+    
+        winter_avg = winter_months.mean()
+        summer_avg = summer_months.mean()
+        seasonal_ratio = winter_avg / summer_avg if summer_avg > 0 else np.inf
+    
+        print(f"\nSeasonal Pattern:")
+        print(f"  Winter average: {winter_avg:.0f} GWh/d")
+        print(f"  Summer average: {summer_avg:.0f} GWh/d")
+        print(f"  Ratio: {seasonal_ratio:.2f}x")
+        print(f"  THRESHOLD: {THRESHOLDS['min_seasonal_ratio']}x - {THRESHOLDS['max_seasonal_ratio']}x")
+    
+>       assert THRESHOLDS['min_seasonal_ratio'] <= seasonal_ratio <= THRESHOLDS['max_seasonal_ratio'], \
+            f"Seasonal ratio {seasonal_ratio:.2f}x outside reasonable range. Data may be incomplete or erroneous."
+E       AssertionError: Seasonal ratio 3.60x outside reasonable range. Data may be incomplete or erroneous.
+E       assert np.float64(3.604496937107831) <= 2.5
+
+tests/test_predeclared_trl5_criteria.py:239: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_predeclared_trl5_criteria.py::test_data_temporal_coverage
+FAILED tests/test_predeclared_trl5_criteria.py::test_daily_imbalance - Assert...
+FAILED tests/test_predeclared_trl5_criteria.py::test_forecast_baseline_mape
+FAILED tests/test_predeclared_trl5_criteria.py::test_optimizer_unmet_demand
+FAILED tests/test_predeclared_trl5_criteria.py::test_seasonal_pattern_reasonable
+========================= 5 failed, 2 passed in 1.56s ==========================

@@ -1,0 +1,156 @@
+================================================================================
+RAW DATA AUDIT
+================================================================================
+
+1. BASIC STATISTICS
+   Total records: 61,678
+   Columns: 35
+   Memory usage: 89.8 MB
+
+2. TEMPORAL COVERAGE
+   Date range: 2013-09-01 to 2023-11-29
+   Unique days: 914
+   Expected days (2022-2023): 730
+   2022-2023 records: 43,489
+   2022-2023 unique days: 503
+
+3. DAILY RECORD COUNTS (2022-2023)
+   Mean records/day: 86
+   Median records/day: 10
+   Min records/day: 1
+   Max records/day: 4890
+   Days with <10 records: 243 / 503
+
+4. GEOGRAPHIC COVERAGE
+   Unique operators: 48
+   Unique points: 545
+
+   Top 10 operators by record count:
+     DE-TSO-0009: 3,761 records
+     DE-TSO-0005: 3,667 records
+     BE-TSO-0001: 3,558 records
+     UK-TSO-0001: 3,308 records
+     NL-TSO-0001: 2,786 records
+     DE-TSO-0001: 2,677 records
+     PL-TSO-0002: 2,158 records
+     HU-TSO-0001: 1,714 records
+     DE-TSO-0002: 1,493 records
+     GR-TSO-0001: 1,406 records
+
+5. FLOW DIRECTION
+   Direction breakdown:
+     exit: 22,190 records (51.0%)
+     entry: 21,299 records (49.0%)
+
+6. UNIT CONSISTENCY
+   Units found:
+     kWh/d: 43,479 records
+     %/d: 10 records
+
+7. VALUE DISTRIBUTION
+   Non-numeric values: 0
+   Zero values: 0
+   Non-zero values: 43489
+
+   Non-zero value statistics (kWh/d):
+     Min: 1.00e+00
+     25th percentile: 8.40e+06
+     Median: 5.31e+07
+     75th percentile: 1.91e+08
+     Max: 1.00e+13
+     Mean: 2.59e+10
+
+   Extreme outliers (>50,000 GWh/d): 184
+     Dates: [datetime.date(2022, 3, 27), datetime.date(2022, 8, 17), datetime.date(2022, 9, 13), datetime.date(2022, 10, 30), datetime.date(2023, 1, 1), datetime.date(2023, 3, 26), datetime.date(2023, 4, 1), datetime.date(2023, 6, 18), datetime.date(2023, 6, 22), datetime.date(2023, 7, 1)]
+     Max value: 10000000 GWh/d
+
+8. DOUBLE COUNTING CHECK
+   Checking if same point reports both entry and exit on same day...
+   Duplicate (point, direction, day): 4618
+   Points reporting both entry/exit same day: 4324
+     (This is EXPECTED for interconnection points)
+
+================================================================================
+AGGREGATION AUDIT
+================================================================================
+
+1. FILTERING STEP
+   Records before zero filter: 43,489
+   Records after zero filter: 43,489
+   Records removed: 0 (0.0%)
+
+2. DAILY AGGREGATION BY DIRECTION
+   Days with data: 503
+   Days with entry only: gasDay
+2022-01-01    True
+2022-01-02    True
+2022-01-03    True
+2022-01-04    True
+2022-01-05    True
+              ... 
+2023-11-25    True
+2023-11-26    True
+2023-11-27    True
+2023-11-28    True
+2023-11-29    True
+Name: entry, Length: 503, dtype: bool
+   Days with exit only: gasDay
+2022-01-01    False
+2022-01-02    False
+2022-01-03    False
+2022-01-04    False
+2022-01-05    False
+              ...  
+2023-11-25    False
+2023-11-26    False
+2023-11-27    False
+2023-11-28    False
+2023-11-29    False
+Name: exit, Length: 503, dtype: bool
+   Days with both: 334
+
+3. AGGREGATED TOTALS
+   Total entry (all days): 566660552 GWh
+   Total exit (all days): 559804147 GWh
+   Net flow: 6856405 GWh
+   Imbalance: 1.2%
+
+4. QUALITY FILTERING IMPACT
+   After outlier filter (>50k GWh/d):
+     Days remaining: 471 / 503
+     Days removed: 32
+   After coverage filter (<500 GWh/d exit):
+     Days remaining: 227 / 471
+     Days removed: 244
+
+   FINAL DATASET:
+     Days: 227 / 730 requested (2022-2023)
+     Coverage: 31.1%
+
+================================================================================
+TRAIN/TEST LEAKAGE CHECK
+================================================================================
+
+1. CHRONOLOGICAL SPLIT
+   Train (2022): 120 days
+   Test (2023): 107 days
+   Last train date: 2022-12-31
+   First test date: 2023-01-05
+   No temporal overlap: True
+
+2. FILTER PARAMETER LEAKAGE
+   WARNING: Outlier threshold (50k GWh/d) was set after seeing full dataset
+   WARNING: Coverage threshold (500 GWh/d) was set after seeing full dataset
+   These should be predeclared based on domain knowledge, not data inspection
+
+================================================================================
+AUDIT COMPLETE
+================================================================================
+
+KEY FINDINGS:
+1. Data coverage: Only ~503 days out of 730 requested have any records
+2. After quality filtering: Only 227 days remain (31% coverage)
+3. High record count variability suggests incomplete daily reporting
+4. Filter thresholds were set post-hoc after data inspection (leakage)
+5. Interconnection points correctly report both entry/exit (not double counting)
+6. Some extreme outliers suggest data quality issues in raw source

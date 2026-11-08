@@ -279,6 +279,17 @@ Main collaborator	Rostam Ghasemkhani
 
 ---
 
-## Implementation status (TRL 4 scaffold)
+## Implementation Status
 
-Branch `trl4-scaffold` adds `src/gasbalance/` (synthetic problem generator and scenarios, balance LP, genetic algorithm, seasonal forecaster), `tests/` (6 tests), CI and [`docs/TRL.md`](docs/TRL.md) with the evidence and the limits. Run: `pip install -e ".[dev]" && pytest`.
+**Current TRL: 4** (Lab validation with synthetic data)
+
+The codebase includes:
+- `src/gasbalance/` - Balance optimizer (LP & GA), forecaster, problem generator
+- `tests/` - 6 synthetic validation tests (TRL 4) + 8 real data tests
+- `data/raw/` - ENTSOG operational data (61,678 records, 2022-2023)
+- [`docs/TRL.md`](docs/TRL.md) - TRL 4 assessment (valid)
+- [`docs/TRL_REASSESSMENT.md`](docs/TRL_REASSESSMENT.md) - Why TRL 5 not achieved
+
+**TRL 5 Attempt:** Real ENTSOG data validation was attempted but did not meet TRL 5 criteria due to insufficient data coverage (31%), high forecast error (166% MAPE), and methodological issues. See `docs/TRL_REASSESSMENT.md` for complete analysis.
+
+Run tests: `pip install -e ".[dev]" && pytest`
