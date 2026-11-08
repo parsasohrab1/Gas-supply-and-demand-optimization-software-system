@@ -11,14 +11,18 @@ from pathlib import Path
 from .problem import Problem, SECTORS
 
 
-def load_entsog_data(filepath):
+def load_entsog_data(filepath, filter_years=(2022, 2023)):
     """
     Load ENTSOG operational data from CSV.
+    
+    Parameters:
+        filepath: Path to CSV file
+        filter_years: Tuple of (start_year, end_year) to filter data. None for all data.
     
     Returns:
         DataFrame with parsed dates and cleaned values (non-zero records only)
     """
-    df = pd.read_csv(filepath)
+    df = pd.read_csv(filepath, low_memory=False)
     
     df['gasDay'] = pd.to_datetime(df['periodFrom'], utc=True)
     df['date'] = df['gasDay'].dt.date
@@ -26,6 +30,12 @@ def load_entsog_data(filepath):
     df['value_gwh'] = df['value'] / 1_000_000
     
     df_nonzero = df[df['value'] > 0].copy()
+    
+    # Filter to requested years
+    if filter_years:
+        start_year, end_year = filter_years
+        mask = (df_nonzero['gasDay'].dt.year >= start_year) & (df_nonzero['gasDay'].dt.year <= end_year)
+        df_nonzero = df_nonzero[mask].copy()
     
     return df_nonzero
 
@@ -46,7 +56,25 @@ def aggregate_daily_flows(df):
     })
     result['net_flow_gwh'] = result['total_entry_gwh'] - result['total_exit_gwh']
     
-    return result.reset_index(drop=True)
+    # Filter data quality issues:
+    # 1. Unrealistic outliers (>50000 GWh/d)
+    # 2. Days with very low data coverage (<500 GWh/d exit, indicating sparse reporting)
+    max_realistic = 50000  # GWh/d  
+    min_coverage = 500     # GWh/d - days below this likely have incomplete data
+    
+    mask_realistic = (
+        (result['total_entry_gwh'] < max_realistic) &
+        (result['total_exit_gwh'] < max_realistic) &
+        (result['total_exit_gwh'] >= min_coverage)
+    )
+    
+    outliers_removed = (~mask_realistic).sum()
+    if outliers_removed > 0:
+        print(f"Note: Filtered {outliers_removed} days with data quality issues (outliers or incomplete coverage)")
+    
+    result = result[mask_realistic].reset_index(drop=True)
+    
+    return result
 
 
 def create_monthly_problem(daily_df, start_date, months=12):
@@ -222,10 +250,16 @@ def check_physical_constraints(daily_df):
     return checks
 
 
-def calculate_baseline_forecast(daily_df, train_days, test_days):
+def calculate_baseline_forecast(daily_df, train_days, test_days, method='seasonal'):
     """
-    Simple baseline forecast: seasonal average (same month last year).
+    Baseline forecast methods for comparison.
     
+    Parameters:
+        daily_df: Daily flows DataFrame
+        train_days: Number of days for training
+        test_days: Number of days for testing
+        method: 'seasonal' (monthly average) or 'persistence' (last value)
+        
     Returns:
         (actual, predicted) arrays for test period
     """
@@ -239,22 +273,64 @@ def calculate_baseline_forecast(daily_df, train_days, test_days):
     train = daily_df.iloc[:train_days].copy()
     test = daily_df.iloc[train_days:train_days + test_days].copy()
     
-    train['month'] = train['date'].dt.month
-    monthly_avg = train.groupby('month')['total_exit_gwh'].mean()
-    
-    test['month'] = test['date'].dt.month
-    test['predicted'] = test['month'].map(monthly_avg)
+    if method == 'seasonal':
+        # Monthly average from training period
+        train['month'] = train['date'].dt.month
+        monthly_avg = train.groupby('month')['total_exit_gwh'].mean()
+        
+        test['month'] = test['date'].dt.month
+        test['predicted'] = test['month'].map(monthly_avg)
+        
+    elif method == 'persistence':
+        # Naive persistence: repeat last training value
+        last_value = train['total_exit_gwh'].iloc[-1]
+        test['predicted'] = last_value
+        
+    else:
+        raise ValueError(f"Unknown method: {method}")
     
     test = test.dropna(subset=['predicted'])
     
     return test['total_exit_gwh'].values, test['predicted'].values
 
 
+def calculate_year_over_year_forecast(daily_df, train_year=2022, test_year=2023):
+    """
+    Year-over-year forecast: use 2022 data to predict 2023.
+    
+    Returns:
+        dict with actual, predicted, dates for test year
+    """
+    daily_df = daily_df.copy()
+    daily_df['date'] = pd.to_datetime(daily_df['date'])
+    daily_df['year'] = daily_df['date'].dt.year
+    daily_df['dayofyear'] = daily_df['date'].dt.dayofyear
+    
+    train = daily_df[daily_df['year'] == train_year].copy()
+    test = daily_df[daily_df['year'] == test_year].copy()
+    
+    # Map by day of year
+    train_map = train.set_index('dayofyear')['total_exit_gwh'].to_dict()
+    
+    test['predicted'] = test['dayofyear'].map(train_map)
+    test = test.dropna(subset=['predicted'])
+    
+    return {
+        'actual': test['total_exit_gwh'].values,
+        'predicted': test['predicted'].values,
+        'dates': test['date'].values
+    }
+
+
 def mean_absolute_percentage_error(y_true, y_pred):
-    """Calculate MAPE."""
+    """Calculate MAPE, excluding near-zero values."""
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
-    mask = y_true != 0
+    # Exclude very small values to avoid division issues
+    threshold = np.percentile(np.abs(y_true), 5)  # Bottom 5%
+    mask = np.abs(y_true) > max(threshold, 1.0)
+    if mask.sum() == 0:
+        return np.inf
     return 100 * np.mean(np.abs((y_true[mask] - y_pred[mask]) / y_true[mask]))
 
 

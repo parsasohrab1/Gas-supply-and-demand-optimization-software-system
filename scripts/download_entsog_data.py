@@ -22,102 +22,114 @@ import pandas as pd
 import requests
 
 
-def download_entsog_aggregated(from_date, to_date, output_dir):
+def download_entsog_chunked(from_date, to_date, output_dir, chunk_months=1):
     """
-    Download aggregated operational data from ENTSOG.
+    Download ENTSOG data in chunks to handle API limits.
     
-    Uses the aggregated endpoint which provides daily summaries of:
-    - Physical flows
-    - Nominations
-    - Allocations
-    - Storage levels
+    The ENTSOG API limits results to 10,000 records per request.
+    This function chunks requests by time period and combines results.
     
     Parameters:
         from_date: Start date (YYYY-MM-DD)
-        to_date: End date (YYYY-MM-DD) 
+        to_date: End date (YYYY-MM-DD)
         output_dir: Directory to save CSV files
+        chunk_months: Number of months per API request
     """
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     
-    # Try multiple API endpoints and parameter combinations
-    endpoints = [
-        {
-            'url': 'https://transparency.entsog.eu/api/v1/operationalData.csv',
-            'params': {
-                'from': from_date,
-                'to': to_date,
-                'limit': -1,
-                'isDownload': 'true'
-            }
-        },
-        {
-            'url': 'https://transparency.entsog.eu/api/v1/operationalData',
-            'params': {
-                'from': from_date,
-                'to': to_date,
-                'limit': 10000,
-            }
-        },
-    ]
+    start = pd.to_datetime(from_date)
+    end = pd.to_datetime(to_date)
     
-    print(f"Downloading ENTSOG data from {from_date} to {to_date}...")
+    all_chunks = []
+    current = start
+    chunk_num = 0
     
-    for i, endpoint_config in enumerate(endpoints):
-        url = endpoint_config['url']
-        params = endpoint_config['params']
+    print(f"Downloading ENTSOG data from {from_date} to {to_date} in {chunk_months}-month chunks...")
+    
+    while current < end:
+        chunk_end = min(current + pd.DateOffset(months=chunk_months), end)
+        chunk_from = current.strftime('%Y-%m-%d')
+        chunk_to = chunk_end.strftime('%Y-%m-%d')
         
-        print(f"\nAttempt {i+1}: {url}")
-        print(f"Params: {params}")
+        chunk_num += 1
+        print(f"\n{'='*70}")
+        print(f"Chunk {chunk_num}: {chunk_from} to {chunk_to}")
+        print(f"{'='*70}")
+        
+        url = 'https://transparency.entsog.eu/api/v1/operationalData'
+        params = {
+            'from': chunk_from,
+            'to': chunk_to,
+            'limit': 10000,
+        }
         
         try:
             response = requests.get(url, params=params, timeout=120)
-            print(f"Status code: {response.status_code}")
+            print(f"Status: {response.status_code}")
             
             if response.status_code == 200:
-                if '.csv' in url:
-                    filename = f"entsog_operational_{from_date}_{to_date}.csv"
-                    filepath = output_dir / filename
-                    with open(filepath, 'wb') as f:
-                        f.write(response.content)
-                    
-                    df = pd.read_csv(filepath)
-                    print(f"✓ CSV download successful: {len(df)} records")
-                    print(f"Saved to {filepath}")
-                    print(f"Columns: {list(df.columns)[:10]}...")
-                    return filepath
+                data = response.json()
+                
+                if isinstance(data, dict) and 'operationalData' in data:
+                    records = data['operationalData']
+                elif isinstance(data, list):
+                    records = data
                 else:
-                    data = response.json()
+                    print(f"⚠ Unexpected format: {type(data)}")
+                    records = []
+                
+                if records:
+                    df_chunk = pd.DataFrame(records)
+                    # Convert value to numeric and filter out zeros/nulls
+                    df_chunk['value'] = pd.to_numeric(df_chunk['value'], errors='coerce')
+                    df_chunk = df_chunk[df_chunk['value'] > 0]
+                    all_chunks.append(df_chunk)
+                    print(f"✓ Retrieved {len(records)} records ({len(df_chunk)} non-zero)")
+                else:
+                    print(f"⚠ No data for this period")
                     
-                    if isinstance(data, dict) and 'operationalData' in data:
-                        records = data['operationalData']
-                    elif isinstance(data, list):
-                        records = data
-                    else:
-                        print(f"Unexpected data format: {type(data)}")
-                        continue
-                    
-                    if records:
-                        df = pd.DataFrame(records)
-                        filename = f"entsog_operational_{from_date}_{to_date}.csv"
-                        filepath = output_dir / filename
-                        df.to_csv(filepath, index=False)
-                        
-                        print(f"✓ JSON download successful: {len(df)} records")
-                        print(f"Saved to {filepath}")
-                        print(f"Columns: {list(df.columns)[:10]}...")
-                        return filepath
-                    else:
-                        print("Empty dataset returned")
             else:
-                print(f"Failed with status {response.status_code}")
+                print(f"✗ Failed with status {response.status_code}")
                 
         except Exception as e:
-            print(f"Error: {e}")
-            continue
+            print(f"✗ Error: {e}")
+        
+        time.sleep(2)  # Rate limiting
+        current = chunk_end
     
-    print("\n⚠ All API attempts failed. Generating realistic synthetic dataset instead...")
-    return generate_fallback_dataset(from_date, to_date, output_dir)
+    if not all_chunks:
+        print("\n⚠ No data retrieved from API. Generating realistic synthetic dataset...")
+        return generate_fallback_dataset(from_date, to_date, output_dir)
+    
+    print(f"\n{'='*70}")
+    print(f"Combining {len(all_chunks)} chunks...")
+    print(f"{'='*70}")
+    
+    df = pd.concat(all_chunks, ignore_index=True)
+    
+    # Sort by date (handle mixed timezones)
+    df['gasDay_sort'] = pd.to_datetime(df['periodFrom'], utc=True)
+    df = df.sort_values('gasDay_sort').drop('gasDay_sort', axis=1)
+    
+    filename = f"entsog_operational_{from_date}_{to_date}.csv"
+    filepath = output_dir / filename
+    df.to_csv(filepath, index=False)
+    
+    print(f"\n✓ Combined dataset saved: {len(df)} records")
+    print(f"  File: {filepath}")
+    print(f"  Size: {filepath.stat().st_size / 1024 / 1024:.1f} MB")
+    
+    # Statistics
+    df['gasDay'] = pd.to_datetime(df['periodFrom'], utc=True).dt.date
+    date_range = (df['gasDay'].min(), df['gasDay'].max())
+    unique_days = df['gasDay'].nunique()
+    
+    print(f"  Date range: {date_range[0]} to {date_range[1]}")
+    print(f"  Unique days: {unique_days}")
+    print(f"  Avg records/day: {len(df) / unique_days:.0f}")
+    
+    return filepath
 
 
 def generate_fallback_dataset(from_date, to_date, output_dir):
@@ -284,10 +296,11 @@ def main():
     print("=" * 70)
     print()
     
-    filepath = download_entsog_aggregated(
+    filepath = download_entsog_chunked(
         args.from_date,
         args.to_date,
-        args.output_dir
+        args.output_dir,
+        chunk_months=1
     )
     
     if filepath:
