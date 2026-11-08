@@ -1,0 +1,16 @@
+{
+  "source": "ENTSOG Transparency Platform",
+  "url": "https://transparency.entsog.eu/",
+  "api_url": "https://transparency.entsog.eu/api/v1/operationalData",
+  "downloaded_at": "2026-11-08T20:17:04.704528",
+  "date_range": {
+    "from": "2022-01-01",
+    "to": "2023-12-31"
+  },
+  "files": [
+    "entsog_operational_2022-01-01_2023-12-31.csv"
+  ],
+  "citation": "ENTSOG Transparency Platform, https://transparency.entsog.eu/, accessed 2026-11-08",
+  "license": "ENTSOG data policy - publicly available for transparency purposes",
+  "description": "Operational gas flow data from European transmission system operators"
+}
