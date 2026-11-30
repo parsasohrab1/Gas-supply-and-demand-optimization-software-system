@@ -3,3 +3,7 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 results/offtake/raw_*.csv
+.coverage
+results/offtake/series_*.csv
+results/offtake/temp_*.csv
+results/offtake/preds_*.csv
