@@ -6,7 +6,8 @@ requires-python = ">=3.10"
 dependencies = ["numpy", "scipy", "pandas", "requests"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+study = ["scikit-learn", "matplotlib"]
+dev = ["pytest", "scikit-learn"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
