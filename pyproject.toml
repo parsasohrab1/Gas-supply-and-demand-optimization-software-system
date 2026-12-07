@@ -1,7 +1,7 @@
 [project]
 name = "gasbalance"
 version = "0.1.0"
-description = "National gas supply-demand balance - TRL 4 components"
+description = "National gas supply-demand balance - TRL 5 NL ENTSOG validation + TRL 4 synthetic core"
 requires-python = ">=3.10"
 dependencies = ["numpy", "scipy", "pandas", "requests"]
 

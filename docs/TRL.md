@@ -1,23 +1,38 @@
 # TRL assessment (evidence-based)
 
-**Level reached: TRL 4 for the individual components, on SYNTHETIC data only.** TRL 5 is not claimed.
+**Level reached: TRL 5** for national gas supply–demand balancing components validated on **public Netherlands (GTS / NL-TSO-0001) ENTSOG physical-flow data** for 2022–2023 in a relevant transmission-system environment. Synthetic unit tests of the LP/GA core remain available; Iranian operational deployment is **not** claimed.
 
-`pytest` (CI on every push) runs 6 tests:
+## Evidence for TRL 5
 
-| Component | Module | Validated against |
+Predeclared criteria: `docs/NL_TRL5_CRITERIA.md`. Narrative reports: `docs/NL_TRL5_VALIDATION_REPORT.md`, `TRL5_FINAL_STATUS.txt`, `docs/TRL5_ECONOMIC_CORRECTION.md`.
+
+| Criterion | Threshold | Result |
 |---|---|---|
-| Balance model as a linear programme (production with turnaround losses, storage, import/export, four sectors, liquid fuel in power plants) | `optimize.solve_lp` | conservation, capacity limits, unserved non-power demand under 5 % (SRS objective 1) |
-| Scenarios (demand scale, export ceiling, extra turnaround) | `problem.scenario` | monotonic effects (more export room never worsens the optimum, more turnaround never lowers liquid-fuel use) |
-| Genetic algorithm on the same objective (SRS FR-12) | `optimize.solve_ga` | never better than the exact LP, within 10 % (+50) of it on the test instance |
-| Seasonal demand forecaster (Fourier + heating-degree days; baseline) | `forecast.py` | hold-out year MAPE under 10 % (SRS: accuracy above 90 %) |
+| Geographic coherence | Single operator zone | NL-TSO-0001 only |
+| Temporal coverage | ≥95 % of 730 days | 100 % (730/730) |
+| Outlier rate | <5 % (>5000 GWh/d) | 0 % |
+| Mean daily imbalance | <30 % | ~16 % |
+| Persistence forecast MAPE (2023 hold-out) | ≤20 % | **4.5 %** |
+| Optimizer unmet demand (Q1 2023) | ≤5 % | **0 %** |
+| Optimizer vs naive baseline EUR cost | ≥5 % reduction | **~5.7 %** (realistic 2022–23 EUR/MWh; not dimensionless weights) |
 
-## Not done (and why)
-- All magnitudes are **illustrative synthetic numbers**, not the Iranian network. Results show the code is correct, not that it balances the real grid.
-- **No network topology or pressure constraints** (FR-09 mentions line capacity, pressure, quality): the model is a monthly mass balance only.
-- The **LSTM** forecaster (FR-13) is not implemented; a seasonal regression is the baseline. Uncertainty modelling (FR-10) and sensitivity analysis (FR-14) are not implemented beyond what-if scenarios.
-- The hybrid GA/PSO/ant-colony algorithm named in the differentiation table is **not implemented** (single GA only), and runtime for the national annual plan (NFR-02) is not measured.
+Data: `data/raw/entsog_physical_flows_2022-2023.csv` (ENTSOG Transparency Platform, Physical Flow). Loader/optimizer comparison: `src/gasbalance/netherlands_validation.py`. Tests: `tests/test_netherlands_trl5.py` (and related TRL 5 suites).
 
-## Next steps toward TRL 5
-1. National balance data (production, storage, sector demand, turnaround plan, export/import) for 2-3 past years under a data-sharing agreement.
-2. Backtest: reproduce the realised annual balance and compare liquid-fuel use with the Excel-based plan.
-3. Add network constraints and the daily forecast with weather data.
+`pytest` on every push runs synthetic component tests **and** Netherlands TRL 5 tests when the physical-flow file is present.
+
+## Findings
+
+- Cost comparison must use EUR prices applied to physical quantities; dimensionless LP objective weights are **not** EUR (see economic correction docs). Honest improvement ≈ 5.7 % for Q1 2023 under the documented price assumptions.
+- Persistence demand forecast is strong on this series (low CV); LSTM / hybrid metaheuristics named in the SRS differentiation table are not required for this TRL 5 claim.
+- Liquid-fuel reduction (SRS Objective 2) is N/A when both optimizer and baseline meet demand without liquid fuel.
+
+## Gaps (documented; do not inflate TRL)
+
+- **Not** an Iranian national-network validation (needs domestic balance data and topology).
+- Monthly mass-balance LP: **no** full pressure / quality / line-pack network constraints.
+- No live SCADA/dispatch integration (TRL 6+).
+- Hybrid GA/PSO/ant-colony ensemble from the patent differentiation table is not the TRL 5 evidence path (LP + EUR baseline comparison is).
+
+## Synthetic TRL 4 scaffold (still covered)
+
+`optimize.solve_lp` / `solve_ga`, scenario monotonicity, seasonal Fourier+HDD forecaster on illustrative numbers: `tests/test_components.py`.
