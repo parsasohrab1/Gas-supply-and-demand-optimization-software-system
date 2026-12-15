@@ -206,180 +206,264 @@ def naive_dispatch_baseline(problem: Problem) -> Dict:
     }
 
 
+def _as_array(result: Dict, *keys, length: int = 0) -> np.ndarray:
+    """Return the first matching key as a numpy array (supports LP vs baseline aliases)."""
+    for key in keys:
+        if key in result and result[key] is not None:
+            return np.asarray(result[key], dtype=float)
+    return np.zeros(length, dtype=float)
+
+
 def calculate_cost_eur(result: Dict, problem: Problem) -> Dict:
     """
-    Calculate actual EUR cost from solution using realistic 2022-2023 prices.
-    
+    Calculate actual EUR cost from solution using illustrative 2022-2023 prices.
+
     Problem uses dimensionless objective weights, not EUR costs.
-    This function applies real costs for economic comparison.
-    
+    This function applies costs for economic comparison.
+
     Costs based on 2022-2023 European gas market (post-Ukraine crisis):
     """
-    # Realistic European gas costs (EUR/MWh)
+    # Realistic European gas costs (EUR/MWh) — illustrative, not a market bid reconstruction
     PRODUCTION_COST = 40.0  # Domestic gas production
     IMPORT_COST = 80.0      # TTF gas price 2022-2023 era
     EXPORT_REVENUE = 75.0   # Export market price
     STORAGE_COST = 2.0      # Storage facility operations
     LIQUID_FUEL_COST = 150.0  # Diesel/oil backup
     UNMET_PENALTY = 1000.0  # High penalty for supply failure
-    
-    # Extract quantities (GWh)
-    production = result.get('production', np.zeros(problem.months))
-    imports = result.get('import', np.zeros(problem.months))
-    exports = result.get('export', np.zeros(problem.months))
-    storage = result.get('storage', np.zeros(problem.months + 1))
-    unmet = result.get('unmet', np.zeros(problem.months))
-    
-    # Storage operations (absolute changes)
-    storage_ops = 0
-    if len(storage) > 1:
-        storage_ops = np.abs(np.diff(storage)).sum()
-    
-    # Liquid fuel (sum across sectors)
-    liquid_total = 0
-    if 'liquid_fuel' in result and isinstance(result['liquid_fuel'], dict):
-        liquid_total = sum(lf.sum() for lf in result['liquid_fuel'].values())
-    
-    # Convert GWh to MWh (1 GWh = 1000 MWh) and apply costs
-    cost_production = production.sum() * 1000 * PRODUCTION_COST
-    cost_import = imports.sum() * 1000 * IMPORT_COST
-    revenue_export = exports.sum() * 1000 * EXPORT_REVENUE
-    cost_storage = storage_ops * 1000 * STORAGE_COST
-    cost_liquid = liquid_total * 1000 * LIQUID_FUEL_COST
-    cost_unmet = unmet.sum() * 1000 * UNMET_PENALTY
-    
-    total_cost_eur = (
-        cost_production +
-        cost_import -
-        revenue_export +
-        cost_storage +
-        cost_liquid +
-        cost_unmet
-    )
-    
+
+    production = _as_array(result, "production", length=problem.months)
+    imports = _as_array(result, "imports", "import", length=problem.months)
+    exports = _as_array(result, "exports", "export", length=problem.months)
+    storage = _as_array(result, "stock", "storage", length=problem.months + 1)
+    unmet = _as_array(result, "unmet", length=problem.months)
+
+    storage_ops = float(np.abs(np.diff(storage)).sum()) if len(storage) > 1 else 0.0
+
+    liquid_total = 0.0
+    if "liquid" in result and result["liquid"] is not None:
+        liquid_total = float(np.asarray(result["liquid"]).sum())
+    elif "liquid_fuel" in result and isinstance(result["liquid_fuel"], dict):
+        liquid_total = float(sum(np.asarray(lf).sum() for lf in result["liquid_fuel"].values()))
+
+    cost_production = float(production.sum() * 1000 * PRODUCTION_COST)
+    cost_import = float(imports.sum() * 1000 * IMPORT_COST)
+    revenue_export = float(exports.sum() * 1000 * EXPORT_REVENUE)
+    cost_storage = float(storage_ops * 1000 * STORAGE_COST)
+    cost_liquid = float(liquid_total * 1000 * LIQUID_FUEL_COST)
+    cost_unmet = float(unmet.sum() * 1000 * UNMET_PENALTY)
+
+    gross_procurement_eur = cost_production + cost_import + cost_storage + cost_liquid + cost_unmet
+    total_cost_eur = gross_procurement_eur - revenue_export
+
     return {
-        'total_cost_eur': total_cost_eur,
-        'production_cost': cost_production,
-        'import_cost': cost_import,
-        'export_revenue': revenue_export,
-        'storage_cost': cost_storage,
-        'liquid_cost': cost_liquid,
-        'unmet_cost': cost_unmet,
-        'production_gwh': production.sum(),
-        'import_gwh': imports.sum(),
-        'export_gwh': exports.sum(),
-        'unmet_gwh': unmet.sum()
+        "total_cost_eur": total_cost_eur,
+        "gross_procurement_eur": gross_procurement_eur,
+        "production_cost": cost_production,
+        "import_cost": cost_import,
+        "export_revenue": revenue_export,
+        "storage_cost": cost_storage,
+        "liquid_cost": cost_liquid,
+        "unmet_cost": cost_unmet,
+        "production_gwh": float(production.sum()),
+        "import_gwh": float(imports.sum()),
+        "export_gwh": float(exports.sum()),
+        "unmet_gwh": float(unmet.sum()),
+        "liquid_gwh": liquid_total,
+        "price_assumptions_eur_per_mwh": {
+            "production": PRODUCTION_COST,
+            "import": IMPORT_COST,
+            "export": EXPORT_REVENUE,
+            "storage": STORAGE_COST,
+            "liquid": LIQUID_FUEL_COST,
+            "unmet": UNMET_PENALTY,
+        },
     }
 
 
 def compare_optimizer_to_baseline(problem: Problem) -> Dict:
     """
-    Compare optimizer solution to naive baseline using real EUR costs.
-    
+    Compare optimizer solution to naive baseline using illustrative EUR costs.
+
     IMPORTANT: Problem uses objective weights (dimensionless), not EUR costs.
-    This function applies realistic 2022-2023 gas prices for economic comparison.
-    
-    Returns metrics showing if optimizer provides value.
+    This function applies illustrative 2022-2023 gas prices for economic comparison.
     """
-    # Run optimizer
     optimizer_result = optimize.solve_lp(problem)
-    
-    # Run baseline
     baseline_result = naive_dispatch_baseline(problem)
-    
-    # Calculate total demand
-    total_demand = problem.total_demand().sum()
-    
-    # Calculate EUR costs
+    total_demand = float(problem.total_demand().sum())
+
     opt_costs = calculate_cost_eur(optimizer_result, problem)
     base_costs = calculate_cost_eur(baseline_result, problem)
-    
-    # Extract metrics
-    opt_unmet = optimizer_result.get('unmet', np.zeros(problem.months)).sum()
-    base_unmet = baseline_result['unmet'].sum()
-    
-    # Liquid fuel usage (sum across sectors)
-    opt_liquid = sum(optimizer_result.get('liquid_fuel', {}).get(s, np.zeros(problem.months)).sum() 
-                     for s in problem.demand.keys())
-    base_liquid = sum(baseline_result['liquid_fuel'][s].sum() for s in baseline_result['liquid_fuel'])
-    
-    # Metrics
+
+    opt_unmet = float(np.asarray(optimizer_result.get("unmet", np.zeros(problem.months))).sum())
+    base_unmet = float(baseline_result["unmet"].sum())
+
+    if "liquid" in optimizer_result and optimizer_result["liquid"] is not None:
+        opt_liquid = float(np.asarray(optimizer_result["liquid"]).sum())
+    else:
+        opt_liquid = float(
+            sum(
+                np.asarray(optimizer_result.get("liquid_fuel", {}).get(s, np.zeros(problem.months))).sum()
+                for s in problem.demand.keys()
+            )
+        )
+    base_liquid = float(sum(baseline_result["liquid_fuel"][s].sum() for s in baseline_result["liquid_fuel"]))
+
     comparison = {
-        'optimizer': {
-            'cost_eur': opt_costs['total_cost_eur'],  # Real EUR cost
-            'objective': optimizer_result.get('obj', 0.0),  # Dimensionless weighted objective
-            'unmet_demand': opt_unmet,
-            'unmet_pct': 100 * opt_unmet / total_demand if total_demand > 0 else 0,
-            'liquid_fuel': opt_liquid,
-            'production_gwh': opt_costs['production_gwh'],
-            'import_gwh': opt_costs['import_gwh'],
-            'method': 'LP optimizer'
+        "optimizer": {
+            "cost_eur": opt_costs["total_cost_eur"],
+            "gross_procurement_eur": opt_costs["gross_procurement_eur"],
+            "export_revenue_eur": opt_costs["export_revenue"],
+            "objective": float(optimizer_result.get("objective", optimizer_result.get("obj", 0.0))),
+            "unmet_demand": opt_unmet,
+            "unmet_pct": float(100 * opt_unmet / total_demand if total_demand > 0 else 0),
+            "liquid_fuel": opt_liquid,
+            "production_gwh": opt_costs["production_gwh"],
+            "import_gwh": opt_costs["import_gwh"],
+            "export_gwh": opt_costs["export_gwh"],
+            "method": "LP optimizer",
         },
-        'baseline': {
-            'cost_eur': base_costs['total_cost_eur'],  # Real EUR cost
-            'objective': baseline_result['cost'],  # Dimensionless weighted objective
-            'unmet_demand': base_unmet,
-            'unmet_pct': 100 * base_unmet / total_demand if total_demand > 0 else 0,
-            'liquid_fuel': base_liquid,
-            'production_gwh': base_costs['production_gwh'],
-            'import_gwh': base_costs['import_gwh'],
-            'method': 'Naive dispatch'
+        "baseline": {
+            "cost_eur": base_costs["total_cost_eur"],
+            "gross_procurement_eur": base_costs["gross_procurement_eur"],
+            "export_revenue_eur": base_costs["export_revenue"],
+            "objective": float(baseline_result["cost"]),
+            "unmet_demand": base_unmet,
+            "unmet_pct": float(100 * base_unmet / total_demand if total_demand > 0 else 0),
+            "liquid_fuel": base_liquid,
+            "production_gwh": base_costs["production_gwh"],
+            "import_gwh": base_costs["import_gwh"],
+            "export_gwh": base_costs["export_gwh"],
+            "method": "Naive dispatch",
         },
-        'improvement': {},
-        'costs_note': 'EUR costs calculated using 2022-2023 European gas prices (illustrative)'
+        "improvement": {},
+        "costs_note": (
+            "EUR costs use illustrative 2022-2023 European gas prices "
+            "(production 40, import 80, export 75 EUR/MWh); not a reconstructed TTF bid stack."
+        ),
+        "price_assumptions_eur_per_mwh": opt_costs["price_assumptions_eur_per_mwh"],
     }
-    
-    # Calculate improvements using EUR costs
-    if base_costs['total_cost_eur'] > 0:
-        comparison['improvement']['cost_reduction_pct'] = 100 * (
-            base_costs['total_cost_eur'] - opt_costs['total_cost_eur']
-        ) / base_costs['total_cost_eur']
-        comparison['improvement']['cost_savings_eur'] = base_costs['total_cost_eur'] - opt_costs['total_cost_eur']
+
+    if base_costs["total_cost_eur"] > 0:
+        comparison["improvement"]["cost_reduction_pct"] = 100 * (
+            base_costs["total_cost_eur"] - opt_costs["total_cost_eur"]
+        ) / base_costs["total_cost_eur"]
+        comparison["improvement"]["cost_savings_eur"] = (
+            base_costs["total_cost_eur"] - opt_costs["total_cost_eur"]
+        )
     else:
-        comparison['improvement']['cost_reduction_pct'] = 0.0
-        comparison['improvement']['cost_savings_eur'] = 0.0
-    
+        comparison["improvement"]["cost_reduction_pct"] = 0.0
+        comparison["improvement"]["cost_savings_eur"] = 0.0
+
+    if base_costs["gross_procurement_eur"] > 0:
+        comparison["improvement"]["gross_procurement_reduction_pct"] = 100 * (
+            base_costs["gross_procurement_eur"] - opt_costs["gross_procurement_eur"]
+        ) / base_costs["gross_procurement_eur"]
+    else:
+        comparison["improvement"]["gross_procurement_reduction_pct"] = 0.0
+
     if base_unmet > 0:
-        comparison['improvement']['unmet_reduction_pct'] = 100 * (
-            base_unmet - opt_unmet
-        ) / base_unmet
+        comparison["improvement"]["unmet_reduction_pct"] = 100 * (base_unmet - opt_unmet) / base_unmet
     else:
-        comparison['improvement']['unmet_reduction_pct'] = 0.0
-    
+        comparison["improvement"]["unmet_reduction_pct"] = 0.0
+
     if base_liquid > 0:
-        comparison['improvement']['liquid_fuel_reduction_pct'] = 100 * (
+        comparison["improvement"]["liquid_fuel_reduction_pct"] = 100 * (
             base_liquid - opt_liquid
         ) / base_liquid
     else:
-        comparison['improvement']['liquid_fuel_reduction_pct'] = 0.0
-    
+        comparison["improvement"]["liquid_fuel_reduction_pct"] = 0.0
+
     return comparison
 
 
-def calculate_forecast_baseline_netherlands(daily_df: pd.DataFrame, train_end_date: str) -> Tuple[np.ndarray, np.ndarray, float]:
-    """
-    Calculate forecast baseline MAPE for Netherlands data.
-    
-    Uses persistence forecast: predict tomorrow = today.
-    """
+def _mape(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    y_true = np.asarray(y_true, dtype=float)
+    y_pred = np.asarray(y_pred, dtype=float)
+    mask = y_true > 0
+    if mask.sum() == 0:
+        return float("inf")
+    return float(100 * np.mean(np.abs((y_true[mask] - y_pred[mask]) / y_true[mask])))
+
+
+def _rmse(y_true: np.ndarray, y_pred: np.ndarray) -> float:
+    return float(np.sqrt(np.mean((np.asarray(y_true) - np.asarray(y_pred)) ** 2)))
+
+
+def calculate_forecast_baseline_netherlands(
+    daily_df: pd.DataFrame, train_end_date: str
+) -> Tuple[np.ndarray, np.ndarray, float]:
+    """Persistence forecast: predict tomorrow = today (held-out after train_end_date)."""
     train_end = pd.to_datetime(train_end_date)
-    
-    train = daily_df[daily_df['date'] < train_end].copy()
-    test = daily_df[daily_df['date'] >= train_end].copy()
-    
+    test = daily_df[daily_df["date"] >= train_end].copy()
     if len(test) < 30:
         raise ValueError(f"Insufficient test data after {train_end_date}")
-    
-    # Persistence forecast: tomorrow's demand = today's demand
-    actual = test['exit_gwh'].values[1:]
-    predicted = test['exit_gwh'].values[:-1]
-    
-    # Remove any zero actuals to avoid division issues
+
+    actual = test["exit_gwh"].values[1:]
+    predicted = test["exit_gwh"].values[:-1]
     mask = actual > 0
     actual_clean = actual[mask]
     predicted_clean = predicted[mask]
-    
-    # MAPE
-    mape = 100 * np.mean(np.abs((actual_clean - predicted_clean) / actual_clean))
-    
-    return actual_clean, predicted_clean, mape
+    return actual_clean, predicted_clean, _mape(actual_clean, predicted_clean)
+
+
+def evaluate_demand_forecasts(daily_df: pd.DataFrame, train_end_date: str = "2023-01-01") -> Dict:
+    """
+    Held-out demand forecast comparison on daily exit flows.
+
+    Methods: persistence, seasonal-month mean (fit on train only), year-over-year day-of-year.
+    """
+    train_end = pd.to_datetime(train_end_date)
+    df = daily_df.sort_values("date").copy()
+    train = df[df["date"] < train_end].copy()
+    test = df[df["date"] >= train_end].copy()
+    if len(train) < 60 or len(test) < 30:
+        raise ValueError("Need enough train/test days for forecast evaluation")
+
+    results = {}
+
+    # Persistence
+    actual_p = test["exit_gwh"].values[1:]
+    pred_p = test["exit_gwh"].values[:-1]
+    results["persistence"] = {
+        "mape_pct": _mape(actual_p, pred_p),
+        "rmse_gwh": _rmse(actual_p, pred_p),
+        "n": int(len(actual_p)),
+        "description": "day-ahead persistence (y_t = y_{t-1})",
+    }
+
+    # Seasonal month-of-year mean from train only
+    train = train.copy()
+    train["month"] = train["date"].dt.month
+    month_mean = train.groupby("month")["exit_gwh"].mean()
+    test_m = test.copy()
+    test_m["month"] = test_m["date"].dt.month
+    pred_s = test_m["month"].map(month_mean).values
+    actual_s = test_m["exit_gwh"].values
+    results["seasonal_month_mean"] = {
+        "mape_pct": _mape(actual_s, pred_s),
+        "rmse_gwh": _rmse(actual_s, pred_s),
+        "n": int(len(actual_s)),
+        "description": "month-of-year mean fit on train years only",
+    }
+
+    # Year-over-year by day-of-year (requires prior calendar year in train)
+    train_doy = train.copy()
+    train_doy["doy"] = train_doy["date"].dt.day_of_year
+    doy_map = train_doy.groupby("doy")["exit_gwh"].mean()
+    test_y = test.copy()
+    test_y["doy"] = test_y["date"].dt.day_of_year
+    pred_y = test_y["doy"].map(doy_map).values
+    actual_y = test_y["exit_gwh"].values
+    mask = ~np.isnan(pred_y)
+    results["year_over_year_doy"] = {
+        "mape_pct": _mape(actual_y[mask], pred_y[mask]),
+        "rmse_gwh": _rmse(actual_y[mask], pred_y[mask]),
+        "n": int(mask.sum()),
+        "description": "mean exit by day-of-year from train calendar",
+    }
+
+    results["train_end"] = train_end_date
+    results["train_days"] = int(len(train))
+    results["test_days"] = int(len(test))
+    results["series"] = "netherlands_exit_gwh_physical_flow"
+    return results

@@ -1,0 +1,283 @@
+{
+  "product": "gas-supply",
+  "product_name": "Gas Supply & Demand Optimization System (GasBalance)",
+  "maturity_level": 5,
+  "maturity_claim": "Validated prototype on real public ENTSOG Netherlands physical-flow data with chronological held-out forecast baselines and LP vs naive dispatch on 2023 quarters. Not national-dispatch deployment and not Iranian network control.",
+  "generated_at_utc": "2026-12-15T06:53:53.912535+00:00",
+  "reproduce": "python3 scripts/run_maturity5_pipeline.py",
+  "dataset": {
+    "source": "ENTSOG Transparency Platform",
+    "url": "https://transparency.entsog.eu/",
+    "api": "https://transparency.entsog.eu/api/v1/operationalData",
+    "file": "data/raw/entsog_physical_flows_2022-2023.csv",
+    "indicator": "Physical Flow",
+    "operator": "NL-TSO-0001 (Gasunie Transport Services)",
+    "period": "2022-01-01 to 2023-12-31",
+    "rows": 65776,
+    "unique_gas_days": 730,
+    "coverage_pct_of_730": 100.0,
+    "sha256": "f6d04d6e8febe28debe2aac2df5580013e4ce4e0b38a6a35a8267cff2cfcb443",
+    "downloaded_at": "2026-11-08",
+    "license": "ENTSOG transparency data policy \u2014 public research use; confirm redistribution terms at source",
+    "citation": "ENTSOG Transparency Platform, https://transparency.entsog.eu/, accessed 2026-11-08"
+  },
+  "forecast_held_out_2023": {
+    "persistence": {
+      "mape_pct": 4.462581058834143,
+      "rmse_gwh": 148.4469045013844,
+      "n": 364,
+      "description": "day-ahead persistence (y_t = y_{t-1})"
+    },
+    "seasonal_month_mean": {
+      "mape_pct": 17.543176737023686,
+      "rmse_gwh": 510.7505537040236,
+      "n": 365,
+      "description": "month-of-year mean fit on train years only"
+    },
+    "year_over_year_doy": {
+      "mape_pct": 17.77089956822718,
+      "rmse_gwh": 539.7884404215794,
+      "n": 365,
+      "description": "mean exit by day-of-year from train calendar"
+    },
+    "train_end": "2023-01-01",
+    "train_days": 365,
+    "test_days": 365,
+    "series": "netherlands_exit_gwh_physical_flow"
+  },
+  "forecast_persistence_bootstrap_ci95": {
+    "mape_pct": 4.454598988413855,
+    "ci95": [
+      4.103633926070159,
+      4.798784797886231
+    ],
+    "n_boot": 1000
+  },
+  "optimizer_held_out_2023_quarters": {
+    "2023Q1": {
+      "start_date": "2023-01-01",
+      "months": 3,
+      "total_demand_gwh": 266000.27499979996,
+      "optimizer": {
+        "cost_eur": 9853282794.238796,
+        "gross_procurement_eur": 10957914094.9968,
+        "export_revenue_eur": 1104631300.7580023,
+        "objective": -5513.573843072042,
+        "unmet_demand": 0.0,
+        "unmet_pct": 0.0,
+        "liquid_fuel": 0.0,
+        "production_gwh": 260959.53231156,
+        "import_gwh": 6269.160031679981,
+        "export_gwh": 14728.417343440029,
+        "method": "LP optimizer"
+      },
+      "baseline": {
+        "cost_eur": 11070777401.259197,
+        "gross_procurement_eur": 11070777401.259197,
+        "export_revenue_eur": 0.0,
+        "objective": 268692.56500771997,
+        "unmet_demand": 0.0,
+        "unmet_pct": 0.0,
+        "liquid_fuel": 0.0,
+        "production_gwh": 255231.11496812,
+        "import_gwh": 10769.160031679974,
+        "export_gwh": 0.0,
+        "method": "Naive dispatch"
+      },
+      "improvement": {
+        "cost_reduction_pct": 10.997372297287113,
+        "cost_savings_eur": 1217494607.020401,
+        "gross_procurement_reduction_pct": 1.019470468709457,
+        "unmet_reduction_pct": 0.0,
+        "liquid_fuel_reduction_pct": 0.0
+      },
+      "costs_note": "EUR costs use illustrative 2022-2023 European gas prices (production 40, import 80, export 75 EUR/MWh); not a reconstructed TTF bid stack.",
+      "price_assumptions_eur_per_mwh": {
+        "production": 40.0,
+        "import": 80.0,
+        "export": 75.0,
+        "storage": 2.0,
+        "liquid": 150.0,
+        "unmet": 1000.0
+      }
+    },
+    "2023Q2": {
+      "start_date": "2023-04-01",
+      "months": 3,
+      "total_demand_gwh": 244114.8544585,
+      "optimizer": {
+        "cost_eur": 9086177533.526201,
+        "gross_procurement_eur": 10299940031.675201,
+        "export_revenue_eur": 1213762498.149,
+        "objective": -2696.653622195985,
+        "unmet_demand": 0.0,
+        "unmet_pct": 0.0,
+        "liquid_fuel": 0.0,
+        "production_gwh": 236548.20807576,
+        "import_gwh": 10250.146358060016,
+        "export_gwh": 16183.49997532,
+        "method": "LP optimizer"
+      },
+      "baseline": {
+        "cost_eur": 10534600032.662401,
+        "gross_procurement_eur": 10534600032.662401,
+        "export_revenue_eur": 0.0,
+        "objective": 248927.391048015,
+        "unmet_demand": 0.0,
+        "unmet_pct": 0.0,
+        "liquid_fuel": 0.0,
+        "production_gwh": 224864.70810043998,
+        "import_gwh": 19250.146358060025,
+        "export_gwh": 0.0,
+        "method": "Naive dispatch"
+      },
+      "improvement": {
+        "cost_reduction_pct": 13.749193084173896,
+        "cost_savings_eur": 1448422499.1362,
+        "gross_procurement_reduction_pct": 2.2275169466295757,
+        "unmet_reduction_pct": 0.0,
+        "liquid_fuel_reduction_pct": 0.0
+      },
+      "costs_note": "EUR costs use illustrative 2022-2023 European gas prices (production 40, import 80, export 75 EUR/MWh); not a reconstructed TTF bid stack.",
+      "price_assumptions_eur_per_mwh": {
+        "production": 40.0,
+        "import": 80.0,
+        "export": 75.0,
+        "storage": 2.0,
+        "liquid": 150.0,
+        "unmet": 1000.0
+      }
+    },
+    "2023Q3": {
+      "start_date": "2023-07-01",
+      "months": 3,
+      "total_demand_gwh": 196929.97188919998,
+      "optimizer": {
+        "cost_eur": 6968645088.719301,
+        "gross_procurement_eur": 8098075305.852801,
+        "export_revenue_eur": 1129430217.1334996,
+        "objective": -8534.414454083984,
+        "unmet_demand": 0.0,
+        "unmet_pct": 0.0,
+        "liquid_fuel": 0.0,
+        "production_gwh": 194976.20025564,
+        "import_gwh": 3512.841195340012,
+        "export_gwh": 15059.069561779994,
+        "method": "LP optimizer"
+      },
+      "baseline": {
+        "cost_eur": 8377712523.381599,
+        "gross_procurement_eur": 8377712523.381599,
+        "export_revenue_eur": 0.0,
+        "objective": 200058.182188035,
+        "unmet_demand": 0.0,
+        "unmet_pct": 0.0,
+        "liquid_fuel": 0.0,
+        "production_gwh": 184417.13069386,
+        "import_gwh": 12512.841195339992,
+        "export_gwh": 0.0,
+        "method": "Naive dispatch"
+      },
+      "improvement": {
+        "cost_reduction_pct": 16.81923831510918,
+        "cost_savings_eur": 1409067434.6622982,
+        "gross_procurement_reduction_pct": 3.3378707701935406,
+        "unmet_reduction_pct": 0.0,
+        "liquid_fuel_reduction_pct": 0.0
+      },
+      "costs_note": "EUR costs use illustrative 2022-2023 European gas prices (production 40, import 80, export 75 EUR/MWh); not a reconstructed TTF bid stack.",
+      "price_assumptions_eur_per_mwh": {
+        "production": 40.0,
+        "import": 80.0,
+        "export": 75.0,
+        "storage": 2.0,
+        "liquid": 150.0,
+        "unmet": 1000.0
+      }
+    },
+    "2023Q4": {
+      "start_date": "2023-10-01",
+      "months": 3,
+      "total_demand_gwh": 228464.1270362,
+      "optimizer": {
+        "cost_eur": 8526300568.126997,
+        "gross_procurement_eur": 9277206234.511997,
+        "export_revenue_eur": 750905666.3849999,
+        "objective": -1505.7071666399997,
+        "unmet_demand": 0.0,
+        "unmet_pct": 0.0,
+        "liquid_fuel": 0.0,
+        "production_gwh": 218472.24931319998,
+        "import_gwh": 6503.953274799998,
+        "export_gwh": 10012.075551799997,
+        "method": "LP optimizer"
+      },
+      "baseline": {
+        "cost_eur": 9758723212.439999,
+        "gross_procurement_eur": 9758723212.439999,
+        "export_revenue_eur": 0.0,
+        "objective": 232340.1153549,
+        "unmet_demand": 0.0,
+        "unmet_pct": 0.0,
+        "liquid_fuel": 0.0,
+        "production_gwh": 212960.1737614,
+        "import_gwh": 15503.953274799991,
+        "export_gwh": 0.0,
+        "method": "Naive dispatch"
+      },
+      "improvement": {
+        "cost_reduction_pct": 12.628933288547037,
+        "cost_savings_eur": 1232422644.3130016,
+        "gross_procurement_reduction_pct": 4.934221080419459,
+        "unmet_reduction_pct": 0.0,
+        "liquid_fuel_reduction_pct": 0.0
+      },
+      "costs_note": "EUR costs use illustrative 2022-2023 European gas prices (production 40, import 80, export 75 EUR/MWh); not a reconstructed TTF bid stack.",
+      "price_assumptions_eur_per_mwh": {
+        "production": 40.0,
+        "import": 80.0,
+        "export": 75.0,
+        "storage": 2.0,
+        "liquid": 150.0,
+        "unmet": 1000.0
+      }
+    }
+  },
+  "headline_metrics": {
+    "persistence_mape_pct_2023": 4.462581058834143,
+    "seasonal_mape_pct_2023": 17.543176737023686,
+    "yoy_mape_pct_2023": 17.77089956822718,
+    "mean_cost_reduction_pct_2023_quarters": 13.548684246279308,
+    "min_cost_reduction_pct_2023_quarters": 10.997372297287113,
+    "max_cost_reduction_pct_2023_quarters": 16.81923831510918,
+    "q1_2023_cost_reduction_pct": 10.997372297287113,
+    "q1_2023_optimizer_unmet_pct": 0.0,
+    "max_optimizer_unmet_pct_2023_quarters": 0.0
+  },
+  "baselines": {
+    "forecast": [
+      "persistence",
+      "seasonal_month_mean",
+      "year_over_year_doy"
+    ],
+    "dispatch": [
+      "naive_produce_then_import_no_storage_arbitrage"
+    ],
+    "optimizer": [
+      "scipy_linprog_highs_LP"
+    ]
+  },
+  "figures": [
+    "results/figures/fig1_nl_physical_flows.png",
+    "results/figures/fig2_forecast_baselines.png",
+    "results/figures/fig3_optimizer_vs_baseline_cost.png",
+    "results/figures/fig4_q1_schedule_comparison.png"
+  ],
+  "limits": [
+    "Sector demand shares and storage capacities are engineering estimates, not Gasunie SCADA.",
+    "EUR prices are illustrative 2022\u20132023 levels, not a reconstructed TTF bid stack.",
+    "Physical-flow entry/exit is a transmission proxy, not end-use metered demand.",
+    "No claim of Iranian national-gas deployment, closed-loop control, or operational TSO use.",
+    "Liquid-fuel objective is inactive when gas supply can meet power-sector demand in the LP."
+  ]
+}
