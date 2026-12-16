@@ -1,6 +1,6 @@
 # Gas Balance Validation Dataset
 
-This directory contains real operational gas transmission data used for TRL5 validation.
+This directory contains real operational gas transmission data used for **maturity level 5** validation.
 
 ## Data Source
 
@@ -60,8 +60,9 @@ The dataset contains operational gas flow data from European transmission system
 
 ### `/raw/`
 
-- `entsog_operational_2022-01-01_2023-12-31.csv` - Raw ENTSOG operational data (3.8 MB)
-- `metadata.json` - Download metadata and provenance
+- `entsog_physical_flows_2022-2023.csv` - Netherlands NL-TSO-0001 Physical Flow series (primary study; SHA-256 in `metadata.json`)
+- `entsog_operational_2022-01-01_2023-12-31.csv` - Broader ENTSOG operational/allocation extract
+- `metadata.json` - Download metadata, checksum, and provenance
 
 ## Reproducibility
 
@@ -95,9 +96,9 @@ See `src/gasbalance/validation.py` for data loading and preprocessing functions.
 - **Scope:** Transmission-level data only; does not include distribution networks or end-consumer demand
 - **Geographic:** European network only; not directly comparable to Iranian network structure
 
-## Relevance for TRL5 Validation
+## Relevance for maturity level 5 validation
 
-This dataset enables TRL5 validation by providing:
+This dataset enables maturity level 5 validation by providing:
 
 1. ✅ **Real operational data** (not synthetic or simulated)
 2. ✅ **Relevant domain** (gas transmission network operations)
