@@ -3,7 +3,7 @@
   "product_name": "Gas Supply & Demand Optimization System (GasBalance)",
   "maturity_level": 5,
   "maturity_claim": "Validated prototype on real public ENTSOG Netherlands physical-flow data with chronological held-out forecast baselines and LP vs naive dispatch on 2023 quarters. Not national-dispatch deployment and not Iranian network control.",
-  "generated_at_utc": "2026-12-15T06:53:53.912535+00:00",
+  "generated_at_utc": "2026-12-21T11:55:29.328577+00:00",
   "reproduce": "python3 scripts/run_maturity5_pipeline.py",
   "dataset": {
     "source": "ENTSOG Transparency Platform",
