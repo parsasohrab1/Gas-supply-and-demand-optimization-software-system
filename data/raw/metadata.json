@@ -8,9 +8,19 @@
     "to": "2023-12-31"
   },
   "files": [
-    "entsog_operational_2022-01-01_2023-12-31.csv"
+    {
+      "path": "entsog_physical_flows_2022-2023.csv",
+      "indicator": "Physical Flow",
+      "operator": "NL-TSO-0001",
+      "rows": 65776,
+      "sha256": "f6d04d6e8febe28debe2aac2df5580013e4ce4e0b38a6a35a8267cff2cfcb443"
+    },
+    {
+      "path": "entsog_operational_2022-01-01_2023-12-31.csv",
+      "note": "Broader operational/allocation extract; primary maturity-level-5 study uses physical flows file above"
+    }
   ],
   "citation": "ENTSOG Transparency Platform, https://transparency.entsog.eu/, accessed 2026-11-08",
-  "license": "ENTSOG data policy - publicly available for transparency purposes",
-  "description": "Operational gas flow data from European transmission system operators"
+  "license": "ENTSOG data policy - publicly available for transparency purposes; confirm redistribution terms at source",
+  "description": "Netherlands (NL-TSO-0001) physical gas flow data for maturity level 5 validation"
 }
